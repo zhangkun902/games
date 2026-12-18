@@ -13,6 +13,7 @@ import {
   calculateCatchScore
 } from './core/physics.js';
 import { ITEM_LIST } from './data/prizes.js';
+import { getDifficultyConfig } from './data/difficulties.js';
 import {
   getLevelById,
   instantiateLevelTargets,
@@ -335,9 +336,24 @@ export class NeonRingTossGame {
       return;
     }
 
+    if (id.startsWith('set_diff_')) {
+      const diffId = id.replace('set_diff_', '');
+      this.store.setDifficulty(diffId);
+      const cfg = getDifficultyConfig(diffId);
+      this.effects.pushToast(`已切换难度：${cfg.fullName}`, cfg.detailDesc, cfg.badgeColor);
+      return;
+    }
+
+    if (id === 'cycle_difficulty') {
+      const nextId = this.store.cycleDifficulty();
+      const cfg = getDifficultyConfig(nextId);
+      this.effects.pushToast(`当前难度：${cfg.fullName}`, cfg.detailDesc, cfg.badgeColor);
+      return;
+    }
+
     if (id === 'cycle_nickname') {
       const next = this.store.cyclePresetNickname();
-      this.effects.pushToast('已切换街机称号', `当前昵称：${next}`, '#FF2A85');
+      this.effects.pushToast('已切换老街称号', `当前昵称：${next}`, '#F2B84B');
       return;
     }
 
@@ -345,7 +361,7 @@ export class NeonRingTossGame {
       this.adapter.requestNickname(this.store.profile.nickname).then((val) => {
         if (val) {
           const updated = this.store.setNickname(val);
-          this.effects.pushToast('昵称已更新', `选手：${updated}`, '#00F5D4');
+          this.effects.pushToast('昵称已更新', `选手：${updated}`, '#3D9970');
         }
       });
       return;
@@ -356,12 +372,12 @@ export class NeonRingTossGame {
       const res = this.store.buyOrEquipSkin(skinId);
       if (res.ok) {
         this.effects.pushToast(
-          res.action === 'equipped' ? `已装备「${res.skin.name}」` : `🎉 解锁并装备「${res.skin.name}」!`,
+          res.action === 'equipped' ? `已换上「${res.skin.name}」` : `🎉 解锁并换上「${res.skin.name}」!`,
           res.skin.desc,
           res.skin.outerColor
         );
       } else {
-        this.effects.pushToast('无法解锁该皮肤', res.reason, '#FF5C77');
+        this.effects.pushToast('暂时无法解锁该套圈', res.reason, '#D93829');
       }
       return;
     }
@@ -370,9 +386,9 @@ export class NeonRingTossGame {
       const itemId = id.replace('buy_item_', '');
       const res = this.store.buyItem(itemId);
       if (res.ok) {
-        this.effects.pushToast('道具补给成功!', `当前持有 ×${res.count}`, '#00F5D4');
+        this.effects.pushToast('地摊法宝补货成功!', `当前持有 ×${res.count}`, '#3D9970');
       } else {
-        this.effects.pushToast('霓虹币不足', '去闯关或挑战无尽模式赢取更多霓虹币吧!', '#FF5C77');
+        this.effects.pushToast('铜钱不足', '多套几局闯关或无尽夜市攒点铜钱吧!', '#D93829');
       }
       return;
     }
@@ -451,6 +467,7 @@ export class NeonRingTossGame {
       startX: pose.worldX,
       startY: pose.worldY,
       wind: this.state.env.wind,
+      difficulty: this.store.profile.difficulty,
       isPerfect,
       giantRing: flags.giant_ring,
       magnetRing: flags.magnet_ring,
@@ -503,10 +520,10 @@ export class NeonRingTossGame {
       this.adapter.vibrate('heavy');
       this.effects.triggerShake(8, 0.3);
       this.effects.spawnConfetti(225, 340, 38);
-      this.effects.spawnFloatingText(225, 290, '⚡ FEVER 狂热时刻! ⚡', {
-        color: '#FF2A85',
-        size: 26,
-        subtext: '10秒全场得分 2.0X + 激光精准锁点!'
+      this.effects.spawnFloatingText(225, 290, '🏮 鸿运当头 · 双倍! 🏮', {
+        color: '#F2B84B',
+        size: 25,
+        subtext: '10秒全场得分 2.0X + 定风稳流!'
       });
       const unlocked = this.store.recordFever();
       this.announceAchievements(unlocked);
@@ -639,12 +656,12 @@ export class NeonRingTossGame {
       this.audio.playBombShock();
       this.adapter.vibrate('heavy');
       this.effects.triggerShake(11, 0.34);
-      this.effects.spawnShockwave(proj.x, proj.y, { color: '#FF3355', maxRadius: 78, lineWidth: 5 });
-      this.effects.spawnSparks(proj.x, proj.y, '#FFE600', 22);
-      this.effects.spawnFloatingText(proj.x, proj.y - 16, '⚡ 电击炸弹 -120', {
-        color: '#FF3355',
-        size: 21,
-        subtext: '连击已中断!'
+      this.effects.spawnShockwave(proj.x, proj.y, { color: '#D93829', maxRadius: 74, lineWidth: 4.5 });
+      this.effects.spawnSparks(proj.x, proj.y, '#3D9970', 18);
+      this.effects.spawnFloatingText(proj.x, proj.y - 16, '🌵 仙人掌扎手 -120', {
+        color: '#FF6B6B',
+        size: 20,
+        subtext: '连中已中断!'
       });
       return;
     }
@@ -723,6 +740,7 @@ export class NeonRingTossGame {
       const proj = projectWorldToScreen(tgt.x, baseY + 20, tgt.z);
       const isSwish = hit.quality === 'swish';
 
+      const diffCfg = getDifficultyConfig(ring.difficulty || this.store.profile.difficulty);
       const pts = calculateCatchScore({
         baseScore: tgt.baseScore,
         pedestalMultiplier: tgt.pedestalMultiplier || 1,
@@ -730,7 +748,8 @@ export class NeonRingTossGame {
         isPerfect: ring.isPerfect,
         combo: this.state.combo,
         feverActive: this.state.feverTimer > 0,
-        multiCatch: res.multiCatch
+        multiCatch: res.multiCatch,
+        difficulty: diffCfg.id
       });
       this.state.score += pts;
 
@@ -740,19 +759,19 @@ export class NeonRingTossGame {
         const roll = this.state.throwsCount % 3;
         if (roll === 0) {
           this.state.score += 380;
-          this.effects.pushToast('🎁 盲盒暴击大奖!', '惊喜额外爆分 +380 分!', '#FFD166');
+          this.effects.pushToast('🧧 锦鲤福袋爆彩!', '喜获吉祥彩头 +380 分!', '#F2B84B');
         } else if (roll === 1) {
           this.state.ringsLeft += 2;
-          this.effects.pushToast('🎁 盲盒幸运补给!', '额外获赠 +2 枚套圈!', '#00F5D4');
+          this.effects.pushToast('🧧 福袋老板送圈!', '额外获赠 +2 枚套圈!', '#3D9970');
         } else {
           const pick = ITEM_LIST[Math.floor(Math.random() * ITEM_LIST.length)];
           this.store.grantItem(pick.id, 1);
-          this.effects.pushToast('🎁 盲盒开出神器!', `获得道具「${pick.name}」×1`, '#FF2A85');
+          this.effects.pushToast('🧧 福袋摸出法宝!', `获得「${pick.name}」×1`, '#D93829');
         }
       } else if (tgt.prizeId === 'hourglass') {
         if (this.state.timeLeft !== null) {
           this.state.timeLeft += 8;
-          this.effects.spawnFloatingText(proj.x, proj.y - 34, '⏱ 延时 +8s!', { color: '#00F5D4', size: 18 });
+          this.effects.spawnFloatingText(proj.x, proj.y - 34, '⏱ 加时 +8s!', { color: '#F2B84B', size: 18 });
         } else {
           this.state.score += 120;
         }
@@ -760,16 +779,17 @@ export class NeonRingTossGame {
         this.store.profile.coins += 120;
         this.effects.spawnConfetti(proj.x, proj.y, 55);
         this.effects.triggerShake(10, 0.36);
-        this.effects.pushToast('🐉 终极神龙已收服!', '额外赏金 +🪙120 霓虹币!', '#FFD166');
+        this.effects.pushToast('🐉 抱走镇摊纯金祥龙!', '老板敲锣送喜 · 赏钱 +120!', '#F2B84B');
       }
 
       const feverGain = (isSwish ? 35 : 22) + (ring.isPerfect ? 14 : 0) + (tgt.prizeId === 'energy_star' ? 48 : 0);
       this.addFever(feverGain);
 
       const tags = [];
-      if (isSwish) tags.push('空心绝杀×1.5');
-      if (ring.isPerfect) tags.push('完美出手');
-      if (this.state.combo >= 2) tags.push(`${this.state.combo}连击`);
+      if (isSwish) tags.push('空心入套×1.5');
+      if (ring.isPerfect) tags.push('完美抖腕');
+      if (diffCfg.scoreMultiplier > 1) tags.push(`${diffCfg.name}×${diffCfg.scoreMultiplier}`);
+      if (this.state.combo >= 2) tags.push(`${this.state.combo}连中`);
 
       if (isSwish) {
         this.audio.playSwish(this.state.combo);
@@ -828,7 +848,8 @@ export class NeonRingTossGame {
         if (this.state.endSettleDelay >= 0.52) {
           const { coinsEarned, newlyUnlocked } = this.store.recordEndlessRun({
             score: this.state.score,
-            wave: this.state.wave
+            wave: this.state.wave,
+            difficulty: this.store.profile.difficulty
           });
           this.announceAchievements(newlyUnlocked);
           this.audio.playVictory(2);
@@ -838,7 +859,8 @@ export class NeonRingTossGame {
             baseScore: this.state.score,
             ringBonus: 0,
             finalScore: this.state.score,
-            coinsEarned
+            coinsEarned,
+            difficulty: this.store.profile.difficulty
           };
         }
       }
@@ -858,7 +880,8 @@ export class NeonRingTossGame {
           levelDef: this.state.levelDef,
           score: this.state.score,
           ringsLeft: this.state.ringsLeft,
-          allCleared
+          allCleared,
+          difficulty: this.store.profile.difficulty
         });
         const newlyUnlocked = this.store.recordCampaignSettlement(this.state.levelDef.id, result);
         this.announceAchievements(newlyUnlocked);
@@ -883,8 +906,9 @@ export class NeonRingTossGame {
     });
 
     if (this.scene === 'playing') {
+      const diffCfg = getDifficultyConfig(this.store.profile.difficulty);
       if (!this.state.settlement) {
-        updateStageEnvironment(this.state.env, dt);
+        updateStageEnvironment(this.state.env, dt, diffCfg.id);
 
         // 更新第一人称手部抖腕出手与竹筐抽圈上膛状态机
         if (this.state.handAnim.phase === 'follow_through') {

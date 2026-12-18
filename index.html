@@ -4,24 +4,24 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%2300F5D4' stroke-width='8'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%23FFD166' stroke-width='4'/%3E%3C/svg%3E" />
-  <title>霓虹街机大厅 | Games Arcade</title>
+  <title>老街套圈王 | 中国古街景区实景套圈</title>
   <style>
     :root {
-      --bg-deep: #090818;
-      --bg-mid: #161233;
-      --cyan: #00f5d4;
-      --magenta: #ff2a85;
-      --gold: #ffd166;
+      --bg-deep: #18202c;
+      --bg-mid: #2f2119;
+      --cinnabar: #d93829;
+      --gold: #f2b84b;
+      --jade: #3d9970;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       min-height: 100vh;
-      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
       background:
-        radial-gradient(circle at 20% 20%, rgba(255, 42, 133, 0.22), transparent 45%),
-        radial-gradient(circle at 80% 75%, rgba(0, 245, 212, 0.20), transparent 45%),
-        linear-gradient(160deg, var(--bg-deep), var(--bg-mid));
-      color: #f8f9ff;
+        radial-gradient(circle at 22% 18%, rgba(217, 56, 41, 0.22), transparent 46%),
+        radial-gradient(circle at 78% 78%, rgba(242, 184, 75, 0.20), transparent 46%),
+        linear-gradient(165deg, var(--bg-deep), var(--bg-mid));
+      color: #fff6e5;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -31,12 +31,12 @@
     .card {
       max-width: 520px;
       width: 100%;
-      background: rgba(18, 16, 44, 0.82);
-      border: 1px solid rgba(0, 245, 212, 0.38);
-      border-radius: 24px;
+      background: rgba(36, 23, 18, 0.90);
+      border: 1.5px solid rgba(242, 184, 75, 0.48);
+      border-radius: 22px;
       padding: 36px 30px;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 36px rgba(0, 245, 212, 0.16);
-      backdrop-filter: blur(14px);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 32px rgba(242, 184, 75, 0.14);
+      backdrop-filter: blur(12px);
       text-align: center;
     }
     .badge {
@@ -45,23 +45,23 @@
       border-radius: 999px;
       font-size: 12px;
       letter-spacing: 1.5px;
-      color: var(--cyan);
-      border: 1px solid rgba(0, 245, 212, 0.5);
-      background: rgba(0, 245, 212, 0.1);
+      color: var(--gold);
+      border: 1px solid rgba(242, 184, 75, 0.5);
+      background: rgba(217, 56, 41, 0.22);
       margin-bottom: 16px;
     }
     h1 {
-      font-size: 34px;
+      font-size: 36px;
       font-weight: 900;
-      letter-spacing: 2px;
-      background: linear-gradient(90deg, var(--cyan), #ffffff, var(--gold), var(--magenta));
+      letter-spacing: 3px;
+      background: linear-gradient(90deg, #ffe8b3, var(--gold), #ff8763);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       margin-bottom: 12px;
     }
     p {
-      color: rgba(235, 238, 255, 0.8);
-      line-height: 1.65;
+      color: rgba(255, 244, 224, 0.84);
+      line-height: 1.68;
       font-size: 15px;
       margin-bottom: 24px;
     }
@@ -76,9 +76,9 @@
       font-size: 12px;
       padding: 5px 11px;
       border-radius: 8px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      color: #d8deff;
+      background: rgba(255, 240, 210, 0.08);
+      border: 1px solid rgba(242, 184, 75, 0.24);
+      color: #ffe9c2;
     }
     .cta {
       display: inline-flex;
@@ -91,30 +91,30 @@
       font-size: 18px;
       font-weight: 800;
       text-decoration: none;
-      color: #090818;
-      background: linear-gradient(90deg, var(--cyan), var(--gold));
-      box-shadow: 0 0 26px rgba(0, 245, 212, 0.45);
+      color: #24120b;
+      background: linear-gradient(90deg, #ffd97d, var(--gold), #ff9248);
+      box-shadow: 0 8px 24px rgba(217, 56, 41, 0.38);
       transition: transform 0.18s ease, box-shadow 0.18s ease;
     }
     .cta:hover {
       transform: translateY(-2px) scale(1.01);
-      box-shadow: 0 0 36px rgba(255, 209, 102, 0.65);
+      box-shadow: 0 12px 32px rgba(242, 184, 75, 0.52);
     }
   </style>
 </head>
 <body>
   <main class="card">
-    <span class="badge">CYBER NIGHT MARKET ARCADE</span>
-    <h1>霓虹套圈王</h1>
-    <p>国潮赛博夜市 2.5D 街机套圈游戏 —— 10 大递进闯关、无尽挑战、连击狂热、主动道具、皮肤图鉴与多维排行榜，支持微信小游戏一键无缝迁移。</p>
+    <span class="badge">中国古街景区实景 · 3D物理地摊套圈</span>
+    <h1>🏮 老街套圈王</h1>
+    <p>还原青石板古街红砖压毯套圈地摊 —— 支持简单/一般/困难三档真实盲狙手感、观灯穗辨风、抖腕甩圈、10大庙会关卡与微信小游戏无缝迁移。</p>
     <div class="tags">
-      <span class="tag">纯 Canvas 2D</span>
-      <span class="tag">2.5D 抛物线物理</span>
-      <span class="tag">10 关 + Boss 赛博神龙</span>
-      <span class="tag">Web Audio 合成音效</span>
+      <span class="tag">古街实景地摊</span>
+      <span class="tag">简单/一般/困难三档难度</span>
+      <span class="tag">第一人称抖腕甩圈</span>
+      <span class="tag">大黄鸭/北冰洋/飞天名酒</span>
       <span class="tag">微信小游戏就绪</span>
     </div>
-    <a class="cta" href="./ring-toss/">立即进入夜市开玩 →</a>
+    <a class="cta" href="./ring-toss/">立即出摊套圈 →</a>
   </main>
 </body>
 </html>

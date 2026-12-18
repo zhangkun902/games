@@ -1,3 +1,5 @@
+import { getDifficultyConfig } from '../data/difficulties.js';
+
 export const STAGE_BOUNDS = {
   minX: -176,
   maxX: 176,
@@ -221,6 +223,7 @@ export function createRingFlight({
   startY = 26,
   startZ = 0,
   wind = 0,
+  difficulty = 'normal',
   isPerfect = false,
   giantRing = false,
   magnetRing = false,
@@ -229,6 +232,7 @@ export function createRingFlight({
   skinId = 'classic_gold',
   targets = []
 }) {
+  const diffCfg = getDifficultyConfig(difficulty);
   const clampedZ = Math.max(STAGE_BOUNDS.minZ, Math.min(STAGE_BOUNDS.maxZ, aimZ));
   const clampedX = Math.max(STAGE_BOUNDS.minX, Math.min(STAGE_BOUNDS.maxX, aimX));
   const aimHeights = getAimHeights(clampedX, clampedZ, targets);
@@ -242,7 +246,7 @@ export function createRingFlight({
   const vx = (clampedX - startX) / duration;
 
   const ignoreWind = Boolean(laserSight || feverActive);
-  const windScale = ignoreWind ? 0 : (isPerfect ? 0.65 : 1.0);
+  const windScale = ignoreWind ? 0 : (isPerfect ? 0.65 : 1.0) * diffCfg.windMultiplier;
   const ax = wind * WIND_ACCEL_FACTOR * windScale;
 
   const initialRoll = Math.max(-0.28, Math.min(0.28, (clampedX - startX) * 0.0014));
@@ -266,7 +270,10 @@ export function createRingFlight({
     ax,
     elapsed: 0,
     duration,
-    innerRadius: BASE_RING_INNER_RADIUS * (giantRing ? GIANT_RING_SCALE : 1),
+    difficulty: diffCfg.id,
+    innerRadius: BASE_RING_INNER_RADIUS * (giantRing ? GIANT_RING_SCALE : 1) * diffCfg.ringRadiusMultiplier,
+    catchMarginBonus: diffCfg.catchMarginBonus,
+    rimBounceRestitution: diffCfg.rimBounceRestitution,
     isPerfect: Boolean(isPerfect),
     giantRing: Boolean(giantRing),
     magnetRing: Boolean(magnetRing),
@@ -400,7 +407,8 @@ export function stepRingFlight(ring, dt, targets = []) {
         const neckY = baseY + Math.min(15, prizeH * 0.34);
         const neckR = tgt.neckRadius || 12;
         const bodyR = tgt.bodyRadius || 19;
-        const catchMargin = Math.max(10.5, ring.innerRadius - neckR * 0.32);
+        const marginBonus = ring.catchMarginBonus || 0;
+        const catchMargin = Math.max(9.5, ring.innerRadius - neckR * 0.32 + marginBonus);
         const bounceMargin = ring.innerRadius + bodyR * 0.48;
 
         // A. 飞得过低直接撞击奖品侧壁或高台立柱
@@ -611,12 +619,14 @@ export function stepRingFlight(ring, dt, targets = []) {
     if (ring.y <= floorY) {
       ring.y = floorY;
       const impactSpeed = Math.abs(ring.vyCurrent);
-      if (impactSpeed > 52 && ring.bounceCount < 3) {
+      const restitution = ring.rimBounceRestitution || 0.42;
+      const maxBounces = restitution > 0.5 ? 4 : 3;
+      if (impactSpeed > 48 && ring.bounceCount < maxBounces) {
         ring.bounceCount += 1;
-        ring.vyCurrent = impactSpeed * 0.42;
-        // 红毯绒布摩擦系数衰减水平滑速
-        ring.vx *= 0.60;
-        ring.vz *= 0.56;
+        ring.vyCurrent = impactSpeed * restitution;
+        // 地摊毛毡摩擦系数衰减水平滑速
+        ring.vx *= 0.62;
+        ring.vz *= 0.58;
         ring.pitchVel *= 0.52;
         ring.rollVel *= 0.55;
         ring.pitch *= 0.55;
@@ -689,8 +699,9 @@ export function evaluateRingLanding(ring, targets) {
 
     const neckR = target.neckRadius || 12;
     const bodyR = target.bodyRadius || 19;
-    const swishMargin = Math.max(6.5, (ring.innerRadius - neckR) * 0.5);
-    const catchMargin = Math.max(swishMargin + 4, ring.innerRadius - neckR * 0.32);
+    const marginBonus = ring.catchMarginBonus || 0;
+    const swishMargin = Math.max(5.5, (ring.innerRadius - neckR) * 0.5 + marginBonus * 0.35);
+    const catchMargin = Math.max(swishMargin + 3.5, ring.innerRadius - neckR * 0.32 + marginBonus);
     const bounceMargin = ring.innerRadius + bodyR * 0.45;
 
     if (dist <= swishMargin) {
@@ -749,7 +760,7 @@ export function getComboMultiplier(combo) {
 }
 
 /**
- * 计算单件奖品命中得分
+ * 计算单件奖品命中得分（支持三档难度积分倍率：简单 1.0x / 一般 1.35x / 困难 1.85x）
  */
 export function calculateCatchScore({
   baseScore,
@@ -758,7 +769,9 @@ export function calculateCatchScore({
   isPerfect = false,
   combo = 1,
   feverActive = false,
-  multiCatch = false
+  multiCatch = false,
+  difficulty = null,
+  difficultyMultiplier = 1.0
 }) {
   if (baseScore < 0) return baseScore;
   const swishMult = isSwish ? 1.5 : 1.0;
@@ -766,6 +779,9 @@ export function calculateCatchScore({
   const comboMult = getComboMultiplier(combo);
   const feverMult = feverActive ? 2.0 : 1.0;
   const multiMult = multiCatch ? 1.25 : 1.0;
+  const diffMult = difficulty ? getDifficultyConfig(difficulty).scoreMultiplier : difficultyMultiplier;
 
-  return Math.round(baseScore * pedestalMultiplier * swishMult * perfectMult * comboMult * feverMult * multiMult);
+  return Math.round(
+    baseScore * pedestalMultiplier * swishMult * perfectMult * comboMult * feverMult * multiMult * diffMult
+  );
 }

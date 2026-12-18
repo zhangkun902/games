@@ -1,34 +1,38 @@
 import { ACHIEVEMENTS } from '../data/achievements.js';
 import { ACTIVE_ITEMS } from '../data/prizes.js';
 import { RING_SKINS } from '../data/skins.js';
+import { DEFAULT_DIFFICULTY, DIFFICULTY_CONFIGS, getDifficultyConfig, getNextDifficultyId } from '../data/difficulties.js';
 
 export const STORAGE_KEY = 'neon_ring_toss_profile_v1';
 
 export const PRESET_NICKNAMES = [
-  '霓虹神射手',
-  '夜市套圈王',
-  '赛博追风者',
-  '空心绝杀客',
-  '流金捕龙人',
-  '银河小霸王'
+  '老街神射手',
+  '庙会套圈王',
+  '胡同甩腕客',
+  '摊主发愁人',
+  '景区捕龙手',
+  '百步穿杨客'
 ];
 
 export const ARCADE_RIVALS = [
-  { id: 'npc_1', nickname: '阿凯·天台宗师', tag: '传奇摊主', campaign: 22600, endless: 9800, stars: 29 },
-  { id: 'npc_2', nickname: '霓虹狐仙', tag: '空心女王', campaign: 18400, endless: 7600, stars: 26 },
-  { id: 'npc_3', nickname: '零度电弧', tag: '赛博猎手', campaign: 14800, endless: 6100, stars: 22 },
-  { id: 'npc_4', nickname: '星际浪客Leo', tag: '连击狂人', campaign: 11200, endless: 4650, stars: 18 },
-  { id: 'npc_5', nickname: '像素小辣椒', tag: '盲盒欧皇', campaign: 8300, endless: 3400, stars: 14 },
-  { id: 'npc_6', nickname: '夜猫子阿哲', tag: '街机常客', campaign: 5600, endless: 2350, stars: 10 },
-  { id: 'npc_7', nickname: '可乐加冰', tag: '周末玩家', campaign: 3400, endless: 1580, stars: 7 },
-  { id: 'npc_8', nickname: '招财小橘', tag: '萌新选手', campaign: 1850, endless: 960, stars: 4 },
-  { id: 'npc_9', nickname: '糯米团子', tag: '夜市散步', campaign: 920, endless: 520, stars: 2 },
-  { id: 'npc_10', nickname: '路人小王', tag: '初来乍到', campaign: 380, endless: 240, stars: 1 }
+  { id: 'npc_1', nickname: '胡同大爷老张', tag: '摊主克星', difficulty: 'hard', campaign: 22600, endless: 9800, stars: 29 },
+  { id: 'npc_2', nickname: '景区百发百中姐', tag: '盲狙宗师', difficulty: 'hard', campaign: 18400, endless: 7600, stars: 26 },
+  { id: 'npc_3', nickname: '古镇甩圈王阿强', tag: '空心绝活', difficulty: 'hard', campaign: 14800, endless: 6100, stars: 22 },
+  { id: 'npc_4', nickname: '庙会追风小李', tag: '听风辨位', difficulty: 'normal', campaign: 11200, endless: 4650, stars: 18 },
+  { id: 'npc_5', nickname: '糖葫芦小妹', tag: '福袋欧皇', difficulty: 'normal', campaign: 8300, endless: 3400, stars: 14 },
+  { id: 'npc_6', nickname: '夜市常客阿哲', tag: '老街熟手', difficulty: 'normal', campaign: 5600, endless: 2350, stars: 10 },
+  { id: 'npc_7', nickname: '北冰洋汽水控', tag: '周末逛街', difficulty: 'normal', campaign: 3400, endless: 1580, stars: 7 },
+  { id: 'npc_8', nickname: '招财小橘', tag: '景区打卡', difficulty: 'easy', campaign: 1850, endless: 960, stars: 4 },
+  { id: 'npc_9', nickname: '桂花糕团子', tag: '饭后消食', difficulty: 'easy', campaign: 920, endless: 520, stars: 2 },
+  { id: 'npc_10', nickname: '路人小王', tag: '初来乍到', difficulty: 'easy', campaign: 380, endless: 240, stars: 1 }
 ];
 
 export function createDefaultProfile() {
   return {
-    nickname: '霓虹神射手',
+    nickname: '老街神射手',
+    difficulty: DEFAULT_DIFFICULTY,
+    bestDifficulty: DEFAULT_DIFFICULTY,
+    endlessBestDifficulty: DEFAULT_DIFFICULTY,
     muted: false,
     coins: 220,
     unlockedLevel: 1,
@@ -128,6 +132,22 @@ export class GameProfileStore {
     this.save();
   }
 
+  setDifficulty(difficultyId) {
+    if (!DIFFICULTY_CONFIGS[difficultyId]) return this.profile.difficulty;
+    this.profile.difficulty = difficultyId;
+    this.save();
+    return this.profile.difficulty;
+  }
+
+  cycleDifficulty() {
+    const next = getNextDifficultyId(this.profile.difficulty);
+    return this.setDifficulty(next);
+  }
+
+  getDifficultyConfig() {
+    return getDifficultyConfig(this.profile.difficulty);
+  }
+
   setNickname(name) {
     const trimmed = String(name || '').trim().slice(0, 12);
     if (!trimmed) return this.profile.nickname;
@@ -161,14 +181,21 @@ export class GameProfileStore {
     return newlyUnlocked;
   }
 
-  recordCampaignSettlement(levelId, { passed, stars, finalScore, coinsEarned }) {
+  recordCampaignSettlement(levelId, { passed, stars, finalScore, coinsEarned, difficulty = null }) {
+    const diffId = difficulty || this.profile.difficulty || DEFAULT_DIFFICULTY;
     this.profile.coins += coinsEarned;
     const key = String(levelId);
-    const prev = this.profile.levelRecords[key] || { bestScore: 0, stars: 0 };
+    const prev = this.profile.levelRecords[key] || { bestScore: 0, stars: 0, difficulty: diffId };
+    const isNewBest = finalScore >= prev.bestScore;
     this.profile.levelRecords[key] = {
       bestScore: Math.max(prev.bestScore, finalScore),
-      stars: Math.max(prev.stars, stars)
+      stars: Math.max(prev.stars, stars),
+      difficulty: isNewBest ? diffId : (prev.difficulty || diffId)
     };
+    const rankOrder = { easy: 1, normal: 2, hard: 3 };
+    if (passed && (rankOrder[diffId] || 1) >= (rankOrder[this.profile.bestDifficulty] || 1)) {
+      this.profile.bestDifficulty = diffId;
+    }
     if (passed && levelId >= this.profile.unlockedLevel && levelId < 10) {
       this.profile.unlockedLevel = levelId + 1;
     }
@@ -177,10 +204,14 @@ export class GameProfileStore {
     return newlyUnlocked;
   }
 
-  recordEndlessRun({ score, wave }) {
-    const coinsEarned = Math.max(15, Math.floor(score / 95) + wave * 12);
+  recordEndlessRun({ score, wave, difficulty = null }) {
+    const diffCfg = getDifficultyConfig(difficulty || this.profile.difficulty);
+    const coinsEarned = Math.round(Math.max(15, Math.floor(score / 95) + wave * 12) * diffCfg.coinMultiplier);
     this.profile.coins += coinsEarned;
-    this.profile.endlessBestScore = Math.max(this.profile.endlessBestScore, score);
+    if (score >= this.profile.endlessBestScore) {
+      this.profile.endlessBestScore = score;
+      this.profile.endlessBestDifficulty = diffCfg.id;
+    }
     this.profile.endlessBestWave = Math.max(this.profile.endlessBestWave, wave);
     const newlyUnlocked = this.evaluateAchievements();
     this.syncCloudAndRanks();
@@ -269,15 +300,21 @@ export class GameProfileStore {
       id: r.id,
       nickname: r.nickname,
       tag: r.tag,
+      difficulty: r.difficulty || 'normal',
       isPlayer: false,
       value: tab === 'endless' ? r.endless : tab === 'stars' ? r.stars : r.campaign,
       tieBreaker: r.campaign
     }));
 
+    const playerDiff = tab === 'endless'
+      ? (this.profile.endlessBestDifficulty || this.profile.difficulty || DEFAULT_DIFFICULTY)
+      : (this.profile.bestDifficulty || this.profile.difficulty || DEFAULT_DIFFICULTY);
+
     entries.push({
       id: 'player',
       nickname: this.profile.nickname,
       tag: '我的战绩',
+      difficulty: playerDiff,
       isPlayer: true,
       value: tab === 'endless' ? endlessScore : tab === 'stars' ? totalStars : campaignScore,
       tieBreaker: campaignScore,

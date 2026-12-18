@@ -1,13 +1,14 @@
 import { PRIZE_CATALOG } from './prizes.js';
+import { getDifficultyConfig } from './difficulties.js';
 
 export const REMAINING_RING_BONUS = 60;
 
 export const CAMPAIGN_LEVELS = [
   {
     id: 1,
-    name: '夜市初体验',
-    subtitle: '静态三排展台 · 熟悉抛物线与完美出手',
-    mechanicTag: '新手引导',
+    name: '古街初试手',
+    subtitle: '青石板头排地摊 · 熟悉甩腕力度与套瓶手感',
+    mechanicTag: '景区入门',
     rings: 10,
     timeLimit: null,
     windRange: [0, 0],
@@ -24,9 +25,9 @@ export const CAMPAIGN_LEVELS = [
   },
   {
     id: 2,
-    name: '高低错落台',
-    subtitle: '阶梯起伏底座 · 精准把控高抛落点',
-    mechanicTag: '高低底座',
+    name: '木箱高低摊',
+    subtitle: '周转箱垫高错落摆位 · 考验高抛过顶眼力',
+    mechanicTag: '木箱垫高',
     rings: 10,
     timeLimit: null,
     windRange: [0, 0],
@@ -44,9 +45,9 @@ export const CAMPAIGN_LEVELS = [
   },
   {
     id: 3,
-    name: '流金双倍夜',
-    subtitle: '瞄准 2X 流金加分底座，冲击暴击高分',
-    mechanicTag: '2X流金台',
+    name: '红绸双倍台',
+    subtitle: '瞄准披红绸 2X 彩头木座，一圈顶两圈高分',
+    mechanicTag: '红绸双倍',
     rings: 10,
     timeLimit: null,
     windRange: [0, 0],
@@ -64,9 +65,9 @@ export const CAMPAIGN_LEVELS = [
   },
   {
     id: 4,
-    name: '霓虹传送带',
-    subtitle: '水平往返移动展台 + 神秘全息盲盒登场',
-    mechanicTag: '移动传送带',
+    name: '流水走马摊',
+    subtitle: '电动滑轨走马展架 + 喜庆锦鲤红福袋登场',
+    mechanicTag: '移动滑轨',
     rings: 11,
     timeLimit: null,
     windRange: [0, 0],
@@ -83,9 +84,9 @@ export const CAMPAIGN_LEVELS = [
   },
   {
     id: 5,
-    name: '夜风微拂',
-    subtitle: '动态横风拂过街区，观察风速仪提前修正落点',
-    mechanicTag: '动态横风',
+    name: '巷口晚风起',
+    subtitle: '穿堂晚风吹拂灯笼穗，看准风势提前迎风修正',
+    mechanicTag: '古巷穿堂风',
     rings: 11,
     timeLimit: null,
     windRange: [-1.7, 1.7],
@@ -104,9 +105,9 @@ export const CAMPAIGN_LEVELS = [
   },
   {
     id: 6,
-    name: '雷区盲盒阵',
-    subtitle: '小心高压电击炸弹桩！在危险缝隙中夺取盲盒大奖',
-    mechanicTag: '炸弹陷阱',
+    name: '仙人掌挡路',
+    subtitle: '小心老板摆的扎手仙人掌盆栽！绕开刺盆巧夺名酒福袋',
+    mechanicTag: '防坑仙人掌',
     rings: 12,
     timeLimit: null,
     windRange: [-1.2, 1.2],
@@ -125,9 +126,9 @@ export const CAMPAIGN_LEVELS = [
   },
   {
     id: 7,
-    name: '护盾黄金杯',
-    subtitle: '能量护盾加持！首次套中破盾，二次命中收入囊中',
-    mechanicTag: '能量护盾',
+    name: '防尘罩名酒',
+    subtitle: '重奖加盖透明防尘罩！首圈震开罩盖，二圈稳套瓶身',
+    mechanicTag: '双次破罩',
     rings: 12,
     timeLimit: null,
     windRange: [-1.5, 1.5],
@@ -145,9 +146,9 @@ export const CAMPAIGN_LEVELS = [
   },
   {
     id: 8,
-    name: '极速六十秒',
-    subtitle: '60 秒限时狂飙！套中极速沙漏延长 +8 秒宝贵时间',
-    mechanicTag: '60秒限时',
+    name: '庙会六十秒',
+    subtitle: '60 秒限时抢套！套中黄铜沙漏立即加时 +8 秒',
+    mechanicTag: '60秒抢套',
     rings: 14,
     timeLimit: 60,
     windRange: [-1.6, 1.6],
@@ -166,9 +167,9 @@ export const CAMPAIGN_LEVELS = [
   },
   {
     id: 9,
-    name: '幻影迷阵',
-    subtitle: '全息投影周期虚实闪烁，预判飞行时间抓准实体瞬间',
-    mechanicTag: '闪烁幻影',
+    name: '皮影走马阵',
+    subtitle: '走马灯影明暗交替，预判出手时机抓准实体亮相瞬间',
+    mechanicTag: '明暗走马灯',
     rings: 13,
     timeLimit: null,
     windRange: [-2.1, 2.1],
@@ -187,9 +188,9 @@ export const CAMPAIGN_LEVELS = [
   },
   {
     id: 10,
-    name: '决战赛博神龙',
-    subtitle: '终极 Boss 降临！突破能量护盾与守卫阵列，收服赛博神龙',
-    mechanicTag: '终极BOSS',
+    name: '决战纯金祥龙',
+    subtitle: '压轴镇摊之宝登场！破开防护罩绕过仙人掌，抱走纯金祥龙',
+    mechanicTag: '镇摊之宝',
     rings: 15,
     timeLimit: 75,
     windRange: [-2.5, 2.5],
@@ -365,20 +366,24 @@ export function generateEndlessWave(wave = 1) {
 }
 
 /**
- * 每帧推进展台移动传送带、闪烁幻影相位与阵风变化
+ * 每帧推进展台移动传送带、闪烁幻影相位与阵风变化（支持难度风力倍率与微阵风波动）
  */
-export function updateStageEnvironment(env, dt) {
+export function updateStageEnvironment(env, dt, difficultyId = null) {
   env.elapsed += dt;
+  const diff = difficultyId ? getDifficultyConfig(difficultyId) : null;
+  const windScale = diff ? diff.windMultiplier : 1.0;
+  const gustAmp = diff ? diff.gustVariance : 0;
 
-  // 动态阵风平滑过渡
+  // 动态阵风平滑过渡（基础风速由关卡产生，实际吹偏倍率在物理层随当前难度即时缩放）
   if (env.windRange && (env.windRange[0] !== 0 || env.windRange[1] !== 0)) {
     env.windChangeTimer -= dt;
     if (env.windChangeTimer <= 0) {
-      env.windChangeTimer = 4.2 + Math.random() * 2.5;
+      env.windChangeTimer = 4.0 + Math.random() * 2.4;
       const [minW, maxW] = env.windRange;
       env.targetWind = Number((minW + Math.random() * (maxW - minW)).toFixed(2));
     }
-    env.wind += (env.targetWind - env.wind) * Math.min(1, dt * 1.6);
+    const gust = gustAmp > 0 ? Math.sin(env.elapsed * 2.7) * gustAmp : 0;
+    env.wind += ((env.targetWind + gust) - env.wind) * Math.min(1, dt * 1.6);
   } else {
     env.wind = 0;
   }
@@ -412,12 +417,13 @@ export function updateStageEnvironment(env, dt) {
 }
 
 /**
- * 结算闯关星级、剩余套圈加分与霓虹币收益
+ * 结算闯关星级、剩余套圈加分与铜钱赏金收益（支持难度赏金倍率）
  */
-export function evaluateLevelSettlement({ levelDef, score, ringsLeft, allCleared = false }) {
+export function evaluateLevelSettlement({ levelDef, score, ringsLeft, allCleared = false, difficulty = 'easy' }) {
+  const diffCfg = getDifficultyConfig(difficulty);
   const [s1, s2, s3] = levelDef.starThresholds;
   const passedBase = score >= s1 || allCleared;
-  const ringBonus = passedBase ? Math.max(0, ringsLeft) * REMAINING_RING_BONUS : 0;
+  const ringBonus = passedBase ? Math.max(0, Math.round(ringsLeft * REMAINING_RING_BONUS * diffCfg.scoreMultiplier)) : 0;
   const finalScore = score + ringBonus;
 
   let stars = 0;
@@ -425,9 +431,10 @@ export function evaluateLevelSettlement({ levelDef, score, ringsLeft, allCleared
   else if (finalScore >= s2) stars = 2;
   else if (passedBase || finalScore >= s1) stars = 1;
 
-  const coinsEarned = stars > 0
-    ? Math.round(levelDef.coinReward * (0.65 + stars * 0.25) + Math.floor(finalScore / 180))
+  const rawCoins = stars > 0
+    ? levelDef.coinReward * (0.65 + stars * 0.25) + Math.floor(finalScore / 180)
     : Math.max(10, Math.floor(score / 120));
+  const coinsEarned = Math.round(rawCoins * diffCfg.coinMultiplier);
 
   return {
     passed: stars >= 1,
@@ -435,6 +442,7 @@ export function evaluateLevelSettlement({ levelDef, score, ringsLeft, allCleared
     baseScore: score,
     ringBonus,
     finalScore,
-    coinsEarned
+    coinsEarned,
+    difficulty: diffCfg.id
   };
 }

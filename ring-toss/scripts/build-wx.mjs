@@ -12,6 +12,7 @@ const openDataDir = path.join(outDir, 'open-data-context');
 const MODULE_ORDER = [
   'platform/wxAdapter.js',
   'audio/synthAudio.js',
+  'data/difficulties.js',
   'data/prizes.js',
   'data/skins.js',
   'data/achievements.js',

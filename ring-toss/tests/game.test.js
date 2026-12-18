@@ -20,6 +20,12 @@ import {
   calculateCatchScore
 } from '../src/core/physics.js';
 import { PRIZE_LIST, ACTIVE_ITEMS } from '../src/data/prizes.js';
+import {
+  DEFAULT_DIFFICULTY,
+  getDifficultyConfig,
+  getAimAssistVisibility,
+  formatWindHudLabel
+} from '../src/data/difficulties.js';
 import { RING_SKINS } from '../src/data/skins.js';
 import { ACHIEVEMENTS } from '../src/data/achievements.js';
 import {
@@ -262,6 +268,69 @@ test('3D stepped booth, neck-hang suspense, multi-bounce table slide, Flick gest
   }
   assert.ok(missRing.bounceCount >= 2, 'missed ring should bounce multiple times on the wooden booth');
   assert.equal(missRing.state, 'resting_miss');
+});
+
+test('Easy / Normal / Hard 3-difficulty aim visibility, ring physics scaling, wind scaling, and 1.0x/1.35x/1.85x score multipliers', () => {
+  assert.equal(DEFAULT_DIFFICULTY, 'normal');
+
+  // 1. Aiming aid visibility contract across 3 difficulties
+  const easyVis = getAimAssistVisibility('easy');
+  assert.equal(easyVis.showPowerBar, true);
+  assert.equal(easyVis.showDirectionArrow, true);
+  assert.equal(easyVis.showTrajectory, true);
+  assert.equal(easyVis.showLandingReticle, true);
+  assert.equal(easyVis.showSweetSpotRing, true);
+
+  const normalVis = getAimAssistVisibility('normal');
+  assert.equal(normalVis.showPowerBar, true);
+  assert.equal(normalVis.showDirectionArrow, true);
+  assert.equal(normalVis.showTrajectory, false, 'normal mode must hide trajectory dots by default');
+  assert.equal(normalVis.showLandingReticle, false, 'normal mode must hide ground landing circle');
+
+  const hardVis = getAimAssistVisibility('hard');
+  assert.equal(hardVis.showPowerBar, true);
+  assert.equal(hardVis.showDirectionArrow, false, 'hard mode must hide direction arrow by default');
+  assert.equal(hardVis.showTrajectory, false);
+  assert.equal(hardVis.showLandingReticle, false);
+  assert.equal(hardVis.showSweetSpotRing, false);
+  assert.ok(formatWindHudLabel(1.8, hardVis.windHudMode, false).includes('观灯穗辨风'));
+
+  // Laser sight active item adapts reasonably without giving ground circle in Normal/Hard
+  const normalLaser = getAimAssistVisibility('normal', { laserSight: true });
+  assert.equal(normalLaser.showTrajectory, true);
+  assert.equal(normalLaser.showLandingReticle, false);
+  const hardLaser = getAimAssistVisibility('hard', { laserSight: true });
+  assert.equal(hardLaser.showDirectionArrow, true);
+  assert.equal(hardLaser.showLandingReticle, false);
+
+  // 2. Ring inner radius, restitution, and wind drift scaling
+  const ringEasy = createRingFlight({ aimX: 0, aimZ: 0.6, wind: 1.6, difficulty: 'easy' });
+  const ringNormal = createRingFlight({ aimX: 0, aimZ: 0.6, wind: 1.6, difficulty: 'normal' });
+  const ringHard = createRingFlight({ aimX: 0, aimZ: 0.6, wind: 1.6, difficulty: 'hard' });
+
+  assert.ok(ringEasy.innerRadius > ringNormal.innerRadius && ringNormal.innerRadius > ringHard.innerRadius);
+  assert.ok(ringHard.rimBounceRestitution > ringNormal.rimBounceRestitution);
+  assert.ok(ringEasy.ax < ringNormal.ax && ringNormal.ax < ringHard.ax);
+
+  // 3. Score multipliers: 1.0x / 1.35x / 1.85x
+  const sEasy = calculateCatchScore({ baseScore: 200, difficulty: 'easy' });
+  const sNormal = calculateCatchScore({ baseScore: 200, difficulty: 'normal' });
+  const sHard = calculateCatchScore({ baseScore: 200, difficulty: 'hard' });
+  assert.equal(sEasy, 200);
+  assert.equal(sNormal, 270);
+  assert.equal(sHard, 370);
+
+  // 4. Difficulty persistence & leaderboard difficulty badge
+  const adapter = createMemoryAdapter();
+  const store = new GameProfileStore(adapter);
+  assert.equal(store.profile.difficulty, 'normal');
+  store.setDifficulty('hard');
+  assert.equal(getDifficultyConfig(store.profile.difficulty).scoreMultiplier, 1.85);
+  store.recordCampaignSettlement(1, { passed: true, stars: 3, finalScore: 2400, coinsEarned: 120, difficulty: 'hard' });
+  const reloaded = new GameProfileStore(adapter);
+  assert.equal(reloaded.profile.difficulty, 'hard');
+  const me = reloaded.getLeaderboard('campaign').find((e) => e.isPlayer);
+  assert.equal(me.difficulty, 'hard');
 });
 
 test('Leaderboard sorting, rank promotion tracking, nickname persistence, and level unlock', () => {

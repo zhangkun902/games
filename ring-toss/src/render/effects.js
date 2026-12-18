@@ -8,22 +8,22 @@ export class EffectsManager {
     this.shakeDuration = 0.001;
     this.shakeIntensity = 0;
 
-    // 远景动态漂浮赛博灯笼与光斑
-    this.lanterns = Array.from({ length: 9 }, (_, i) => ({
-      x: 35 + i * 48 + (i % 2) * 14,
-      y: 95 + (i % 3) * 48,
-      size: 8 + (i % 3) * 4,
-      speedY: 4 + (i % 4) * 2,
+    // 远景老街暖黄灯火与桂花飘絮微光
+    this.lanterns = Array.from({ length: 8 }, (_, i) => ({
+      x: 42 + i * 52 + (i % 2) * 10,
+      y: 110 + (i % 3) * 42,
+      size: 4 + (i % 3) * 2.5,
+      speedY: 3.2 + (i % 3) * 1.4,
       phase: i * 1.1,
-      color: i % 3 === 0 ? '#FF2A85' : i % 3 === 1 ? '#FFD166' : '#00F5D4'
+      color: i % 3 === 0 ? '#FFD88A' : i % 3 === 1 ? '#FFB86C' : '#F26444'
     }));
 
-    // 动态风线粒子
-    this.windStreaks = Array.from({ length: 14 }, (_, i) => ({
+    // 随巷风飘拂的暖光柳叶/桂花风絮
+    this.windStreaks = Array.from({ length: 12 }, (_, i) => ({
       x: (i * 67) % 450,
-      y: 250 + (i * 29) % 340,
-      len: 22 + (i % 4) * 12,
-      alpha: 0.16 + (i % 3) * 0.08
+      y: 230 + (i * 31) % 330,
+      len: 16 + (i % 4) * 10,
+      alpha: 0.15 + (i % 3) * 0.07
     }));
   }
 
@@ -79,7 +79,7 @@ export class EffectsManager {
   }
 
   spawnConfetti(x, y, count = 28) {
-    const palette = ['#00F5D4', '#FF2A85', '#FFD166', '#9B5DE5', '#FFFFFF'];
+    const palette = ['#D93829', '#F2B84B', '#FFE8A3', '#3D9970', '#FF9248'];
     for (let i = 0; i < count; i++) {
       const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
       const speed = 75 + Math.random() * 175;
@@ -215,33 +215,33 @@ export class EffectsManager {
   renderWindStreaks(ctx, wind) {
     if (Math.abs(wind) <= 0.08) return;
     ctx.save();
-    ctx.strokeStyle = wind > 0 ? '#00F5D4' : '#FF2A85';
+    ctx.strokeStyle = 'rgba(255, 232, 182, 0.85)';
     ctx.lineCap = 'round';
     for (const s of this.windStreaks) {
-      ctx.globalAlpha = s.alpha * Math.min(1, Math.abs(wind) / 1.4);
-      ctx.lineWidth = 1.5;
+      ctx.globalAlpha = s.alpha * Math.min(1, Math.abs(wind) / 1.5);
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.moveTo(s.x, s.y);
-      ctx.lineTo(s.x + s.len * Math.sign(wind), s.y - 2);
+      ctx.lineTo(s.x + s.len * Math.sign(wind), s.y + 1.5);
       ctx.stroke();
     }
     ctx.restore();
   }
 
   renderForegroundEffects(ctx, timeSec, { feverActive = false, combo = 0 } = {}) {
-    // 1. 连击火焰/狂热全屏律动边框
+    // 1. 连中喜庆金边 / 鸿运当头红金灯火边框
     if (feverActive || combo >= 3) {
       ctx.save();
-      const pulse = 0.5 + 0.5 * Math.sin(timeSec * (feverActive ? 10 : 5));
+      const pulse = 0.5 + 0.5 * Math.sin(timeSec * (feverActive ? 9 : 4.5));
       ctx.strokeStyle = feverActive
-        ? `rgba(255, 42, 133, ${0.35 + 0.35 * pulse})`
-        : `rgba(255, 209, 102, ${0.2 + 0.2 * pulse})`;
-      ctx.lineWidth = feverActive ? 10 : 5;
+        ? `rgba(217, 56, 41, ${0.38 + 0.34 * pulse})`
+        : `rgba(242, 184, 75, ${0.22 + 0.2 * pulse})`;
+      ctx.lineWidth = feverActive ? 9 : 4.5;
       ctx.strokeRect(2, 2, 446, 796);
 
       if (feverActive) {
-        ctx.strokeStyle = `rgba(0, 245, 212, ${0.3 + 0.3 * (1 - pulse)})`;
-        ctx.lineWidth = 4;
+        ctx.strokeStyle = `rgba(242, 184, 75, ${0.35 + 0.3 * (1 - pulse)})`;
+        ctx.lineWidth = 3.5;
         ctx.strokeRect(7, 7, 436, 786);
       }
       ctx.restore();
@@ -313,24 +313,24 @@ export class EffectsManager {
       const ty = 158;
       ctx.save();
       ctx.globalAlpha = Math.max(0, alpha);
-      ctx.fillStyle = 'rgba(16, 14, 42, 0.92)';
-      ctx.strokeStyle = t.color;
+      ctx.fillStyle = 'rgba(38, 22, 16, 0.94)';
+      ctx.strokeStyle = t.color || '#F2B84B';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       if (typeof ctx.roundRect === 'function') {
-        ctx.roundRect(75, ty, 300, 40, 12);
+        ctx.roundRect(70, ty, 310, 40, 10);
       } else {
-        ctx.rect(75, ty, 300, 40);
+        ctx.rect(70, ty, 310, 40);
       }
       ctx.fill();
       ctx.stroke();
 
       ctx.textAlign = 'center';
-      ctx.fillStyle = t.color;
+      ctx.fillStyle = t.color || '#F2B84B';
       ctx.font = 'bold 12.5px sans-serif';
       ctx.fillText(t.title, 225, ty + (t.subtitle ? 15 : 21));
       if (t.subtitle) {
-        ctx.fillStyle = '#E6EAFF';
+        ctx.fillStyle = '#FFF4E0';
         ctx.font = '10.5px sans-serif';
         ctx.fillText(t.subtitle, 225, ty + 31);
       }
