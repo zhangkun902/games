@@ -9,6 +9,11 @@ const repoRoot = path.resolve(__dirname, '..', '..');
 const port = Number(process.env.PORT || process.argv[2] || 8765);
 const host = '127.0.0.1';
 
+// 忽略终端挂断信号与标准流断开异常，确保会话关闭后常驻守护进程不退出
+process.on('SIGHUP', () => {});
+process.stdout?.on?.('error', () => {});
+process.stderr?.on?.('error', () => {});
+
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -50,13 +55,27 @@ const server = http.createServer((req, res) => {
       return;
     }
 
+    const stat = fs.statSync(resolved);
     const ext = path.extname(resolved).toLowerCase();
     const contentType = MIME_TYPES[ext] || 'application/octet-stream';
     res.writeHead(200, {
       'Content-Type': contentType,
+      'Content-Length': stat.size,
       'Cache-Control': 'no-store'
     });
-    fs.createReadStream(resolved).pipe(res);
+
+    if (req.method === 'HEAD') {
+      res.end();
+      return;
+    }
+
+    const stream = fs.createReadStream(resolved);
+    stream.on('error', () => {
+      if (!res.headersSent) res.writeHead(500);
+      res.destroy();
+    });
+    res.on('close', () => stream.destroy());
+    stream.pipe(res);
   } catch (err) {
     res.writeHead(500);
     res.end(String(err));
