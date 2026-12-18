@@ -6,7 +6,10 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 import {
+  STAGE_BOUNDS,
   getBoothSurfaceHeight,
+  getTargetBaseY,
+  getPrizeProfileRadius,
   isRingPendingCatch,
   projectWorldToScreen,
   computeReleaseQuality,
@@ -331,6 +334,91 @@ test('Easy / Normal / Hard 3-difficulty aim visibility, ring physics scaling, wi
   assert.equal(reloaded.profile.difficulty, 'hard');
   const me = reloaded.getLeaderboard('campaign').find((e) => e.isPlayer);
   assert.equal(me.difficulty, 'hard');
+});
+
+test('Anti-clipping 3D swept collision: bottle body side-wall bounce, bottle cap rim bounce, and top-only entry', () => {
+  const [sodaBottle] = instantiateLevelTargets({
+    targets: [{ prizeId: 'neon_cola', x: 0, z: 0.28 }]
+  });
+  const baseY = getTargetBaseY(sodaBottle);
+  const topY = baseY + sodaBottle.height;
+
+  // 1a. Short throw (z=0.142, dist≈46.9) clears narrow bottle cap (42.5) then hits wider glass belly (49.0) at y < topY
+  const shortRing = createRingFlight({ aimX: 0, aimZ: 0.142, targets: [sodaBottle] });
+  let shortStep = null;
+  while (shortRing.state === 'flying') {
+    const res = stepRingFlight(shortRing, 0.016, [sodaBottle]);
+    if (res.landed) {
+      shortStep = res;
+      break;
+    }
+  }
+  assert.ok(shortStep && shortStep.collision3D);
+  assert.equal(shortStep.collision3D.outcome, 'rim_bounce', 'short throw hitting bottle front belly must bounce, never catch');
+  assert.equal(shortStep.collision3D.bouncedTarget.hitSide, true);
+  assert.equal(shortRing.enteredTarget, null);
+  const shortProfileR = getPrizeProfileRadius(sodaBottle, shortRing.y - baseY);
+  const shortDist = Math.hypot(shortRing.x - sodaBottle.x, (shortRing.z - sodaBottle.z) * STAGE_BOUNDS.zWorldSpan);
+  assert.ok(
+    shortDist >= shortRing.outerRadius + shortProfileR,
+    `side-wall pushback must prevent any clipping into bottle belly (${shortDist} >= ${shortRing.outerRadius + shortProfileR})`
+  );
+
+  // 1b. Low-arc throw aimed directly at bottle center (x=0, z=0.28) whose vy is too low to clear topY
+  const lowFlatRing = createRingFlight({ aimX: 0, aimZ: 0.28, startY: 16, targets: [sodaBottle] });
+  lowFlatRing.vy = 180; // peaks around y ≈ 29 < topY (45), flying straight into middle of bottle body
+  let lowStep = null;
+  while (lowFlatRing.state === 'flying') {
+    const res = stepRingFlight(lowFlatRing, 0.016, [sodaBottle]);
+    if (res.landed) {
+      lowStep = res;
+      break;
+    }
+  }
+  assert.ok(lowStep && lowStep.collision3D);
+  assert.equal(lowStep.collision3D.outcome, 'rim_bounce', 'low throw hitting bottle middle body must bounce, never catch');
+  assert.equal(lowStep.collision3D.bouncedTarget.hitSide, true);
+  const lowProfileR = getPrizeProfileRadius(sodaBottle, lowFlatRing.y - baseY);
+  const lowDist = Math.hypot(lowFlatRing.x - sodaBottle.x, (lowFlatRing.z - sodaBottle.z) * STAGE_BOUNDS.zWorldSpan);
+  assert.ok(lowDist >= lowFlatRing.outerRadius + lowProfileR, 'low throw must be pushed outside bottle wall');
+
+  // 2. Ring tube hitting the bottle cap from above (hitCrown: true)
+  const capHitRing = createRingFlight({ aimX: 29, aimZ: 0.28, targets: [sodaBottle] });
+  let capStep = null;
+  while (capHitRing.state === 'flying') {
+    const res = stepRingFlight(capHitRing, 0.016, [sodaBottle]);
+    if (res.landed) {
+      capStep = res;
+      break;
+    }
+  }
+  assert.ok(capStep && capStep.collision3D);
+  assert.equal(capStep.collision3D.outcome, 'rim_bounce', 'ring tube hitting bottle cap must bounce off');
+  assert.equal(capStep.collision3D.bouncedTarget.hitCrown, true);
+  assert.ok(capHitRing.y >= topY, 'crown bounce should occur right atop bottle cap');
+
+  // 3. Proper high-arc toss aimed at bottle center enters strictly from above topY and captures cleanly
+  const adapter = createMemoryAdapter();
+  const game = new NeonRingTossGame(adapter);
+  game.startCampaignLevel(1);
+  const liveBottle = game.state.env.targets.find((t) => t.prizeId === 'neon_cola');
+  const goodRing = game.tossAtWorld(liveBottle.x, liveBottle.z, { perfect: true });
+  let maxFlightY = 0;
+  while (isRingPendingCatch(goodRing)) {
+    game.update(0.016);
+    if (goodRing.y > maxFlightY) maxFlightY = goodRing.y;
+    if (goodRing.enteredTarget === liveBottle || goodRing.caughtTarget === liveBottle) {
+      const localH = Math.max(0, goodRing.y - getTargetBaseY(liveBottle));
+      const profR = getPrizeProfileRadius(liveBottle, localH);
+      const centerOffset = Math.hypot(goodRing.x - liveBottle.x, (goodRing.z - liveBottle.z) * STAGE_BOUNDS.zWorldSpan);
+      assert.ok(
+        centerOffset <= goodRing.innerRadius - profR,
+        `sliding ring inner hole must wrap outside bottle contour without clipping (${centerOffset} <= ${goodRing.innerRadius - profR})`
+      );
+    }
+  }
+  assert.ok(maxFlightY > getTargetBaseY(liveBottle) + liveBottle.height, 'high-arc throw must clear bottle top');
+  assert.equal(liveBottle.captured, true);
 });
 
 test('Leaderboard sorting, rank promotion tracking, nickname persistence, and level unlock', () => {

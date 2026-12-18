@@ -541,6 +541,10 @@ export class NeonRingTossGame {
    */
   startRingBounce(ring, { dx = 0, dzWorld = 0, vyBoost = 180 } = {}) {
     ring.state = 'bouncing';
+    ring.enteredTarget = null;
+    ring.enteredTargets = [];
+    ring.enteredEntries = [];
+    ring.caughtTarget = null;
     ring.wobbleTime = 0;
     const norm = Math.hypot(dx, dzWorld) || 1;
     const nx = dx / norm;
@@ -674,14 +678,14 @@ export class NeonRingTossGame {
       this.startRingBounce(ring, {
         dx: b.dx || 20,
         dzWorld: b.dzWorld || -18,
-        vyBoost: b.hitSide ? 125 : 195
+        vyBoost: b.hitSide ? 118 : 195
       });
 
       this.state.combo = 0;
       this.audio.playRimBounce();
       this.adapter.vibrate('light');
       this.effects.spawnSparks(proj.x, proj.y, '#FFD166', 12);
-      this.effects.spawnFloatingText(proj.x, proj.y - 14, b.hitSide ? '💥 撞壁弹开!' : '💥 磕顶弹开!', {
+      this.effects.spawnFloatingText(proj.x, proj.y - 14, b.hitSide ? '💥 撞瓶身弹开!' : '💥 磕瓶口弹开!', {
         color: '#FF9F1C',
         size: 16
       });

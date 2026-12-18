@@ -1480,7 +1480,9 @@ export class CanvasUIRenderer {
       }
     }
 
-    // 2. 建立「套圈-奖品」三维穿套归属映射（后半环在奖品后、前半环在奖品前的真实闭环遮挡）
+    // 2. 严格三维穿套遮挡映射：
+    // 仅当套圈物理上已真正从奖品顶口穿入（caughtTarget 或 enteredTarget）时，才分前后半环穿套绘制；
+    // 侧面掠过、投短撞瓶身或高空飞越的套圈一律作为完整圆环按真实三维前后/高低关系绘制，彻底杜绝半环插进瓶肚的视觉穿模！
     const overlappingMap = new Map();
     const standaloneRings = [];
 
@@ -1488,17 +1490,8 @@ export class CanvasUIRenderer {
       let hostTarget = null;
       if (r.caughtTarget && !r.caughtTarget.captured) {
         hostTarget = r.caughtTarget;
-      } else if (r.state === 'flying') {
-        for (const t of state.env.targets) {
-          if (t.captured) continue;
-          const baseY = getTargetBaseY(t);
-          const topY = baseY + (t.height || 38) + 10;
-          const dist = Math.hypot(r.x - t.x, (r.z - t.z) * STAGE_BOUNDS.zWorldSpan);
-          if (dist <= r.innerRadius + (t.bodyRadius || 18) * 0.72 && r.y >= baseY - 6 && r.y <= topY) {
-            hostTarget = t;
-            break;
-          }
-        }
+      } else if (r.state === 'flying' && r.enteredTarget && !r.enteredTarget.captured) {
+        hostTarget = r.enteredTarget;
       }
 
       if (hostTarget) {
@@ -1514,7 +1507,18 @@ export class CanvasUIRenderer {
       renderQueue.push({ kind: 'target', z: t.z, obj: t, rings: overlappingMap.get(t) || [] });
     }
     for (const r of standaloneRings) {
-      renderQueue.push({ kind: 'ring', z: r.z, obj: r });
+      // 若独立飞行套圈处于某奖品顶面正上方高空飞越，排序优先级高于下方较矮奖品，避免被脚下矮瓶错误遮挡
+      let sortZ = r.z;
+      if (r.state === 'flying') {
+        for (const t of state.env.targets) {
+          if (t.captured) continue;
+          const topY = getTargetBaseY(t) + (t.height || 44);
+          if (r.y >= topY && Math.abs(r.x - t.x) <= r.innerRadius + (t.bodyRadius || 18) && Math.abs(r.z - t.z) < 0.08) {
+            sortZ = Math.min(sortZ, t.z - 0.002);
+          }
+        }
+      }
+      renderQueue.push({ kind: 'ring', z: sortZ, obj: r });
     }
     renderQueue.sort((a, b) => b.z - a.z);
 

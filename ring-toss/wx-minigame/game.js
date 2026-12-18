@@ -614,8 +614,8 @@ const PRIZE_CATALOG = {
     rarityLabel: '常见',
     baseScore: 100,
     neckRadius: 11,
-    bodyRadius: 18,
-    height: 34,
+    bodyRadius: 17,
+    height: 39,
     primaryColor: '#FFD60A',
     accentColor: '#FF7B00',
     desc: '景区地摊前排人手一只的憨萌捏捏叫大黄鸭，圆脑袋十分好套。'
@@ -626,9 +626,9 @@ const PRIZE_CATALOG = {
     rarity: 'common',
     rarityLabel: '常见',
     baseScore: 120,
-    neckRadius: 10,
-    bodyRadius: 15,
-    height: 38,
+    neckRadius: 8.5,
+    bodyRadius: 14,
+    height: 45,
     primaryColor: '#FF7A18',
     accentColor: '#FFF3D6',
     desc: '老北京胡同经典玻璃瓶橘子汽水，皇冠铁盖细长瓶颈，最地道的套圈目标！'
@@ -640,8 +640,8 @@ const PRIZE_CATALOG = {
     rarityLabel: '精品',
     baseScore: 180,
     neckRadius: 12,
-    bodyRadius: 20,
-    height: 40,
+    bodyRadius: 18,
+    height: 43,
     primaryColor: '#FFF8EE',
     accentColor: '#D93829',
     desc: '景德镇白瓷烧制的摇手招财福猫，系红绳铜铃铛，喜庆讨彩头。'
@@ -653,8 +653,8 @@ const PRIZE_CATALOG = {
     rarityLabel: '精品',
     baseScore: 240,
     neckRadius: 12,
-    bodyRadius: 19,
-    height: 44,
+    bodyRadius: 18,
+    height: 47,
     primaryColor: '#F8F9FA',
     accentColor: '#3D9970',
     desc: '怀抱嫩绿鲜竹叶的圆滚滚毛绒大熊猫玩偶，古镇景区最抢手的人气王。'
@@ -665,9 +665,9 @@ const PRIZE_CATALOG = {
     rarity: 'rare',
     rarityLabel: '精品',
     baseScore: 260,
-    neckRadius: 13,
-    bodyRadius: 20,
-    height: 40,
+    neckRadius: 10.5,
+    bodyRadius: 17,
+    height: 44,
     primaryColor: '#F4F8FF',
     accentColor: '#2B59C3',
     desc: '白釉泛青、手绘缠枝莲纹的束颈青花小赏瓶，圈落瓶颈清脆悦耳。'
@@ -679,8 +679,8 @@ const PRIZE_CATALOG = {
     rarityLabel: '珍品',
     baseScore: 320,
     neckRadius: 13,
-    bodyRadius: 21,
-    height: 44,
+    bodyRadius: 19,
+    height: 46,
     primaryColor: '#F2B84B',
     accentColor: '#D93829',
     desc: '童年记忆里的黄壳红键俄罗斯方块掌机，摆在中后排木箱上的紧俏货。'
@@ -692,8 +692,8 @@ const PRIZE_CATALOG = {
     rarityLabel: '珍品',
     baseScore: 350,
     neckRadius: 12,
-    bodyRadius: 21,
-    height: 46,
+    bodyRadius: 19,
+    height: 47,
     primaryColor: '#D93829',
     accentColor: '#F2B84B',
     desc: '红木六角雕花骨架配描金红绸流苏的手工宫灯，古街夜游头号彩头。'
@@ -704,9 +704,9 @@ const PRIZE_CATALOG = {
     rarity: 'legendary',
     rarityLabel: '重奖',
     baseScore: 460,
-    neckRadius: 13,
-    bodyRadius: 22,
-    height: 50,
+    neckRadius: 9.5,
+    bodyRadius: 16,
+    height: 51,
     primaryColor: '#FFFDF7',
     accentColor: '#D93829',
     desc: '栓着飘逸红丝带的乳白瓷瓶典藏名酒，每个套圈摊后排最受大爷们盯防的硬通货！'
@@ -717,9 +717,9 @@ const PRIZE_CATALOG = {
     rarity: 'special',
     rarityLabel: '奇遇',
     baseScore: 160,
-    neckRadius: 13,
-    bodyRadius: 20,
-    height: 38,
+    neckRadius: 12.5,
+    bodyRadius: 18,
+    height: 40,
     primaryColor: '#D93829',
     accentColor: '#F2B84B',
     isSpecial: true,
@@ -732,8 +732,8 @@ const PRIZE_CATALOG = {
     rarityLabel: '奇遇',
     baseScore: 130,
     neckRadius: 11,
-    bodyRadius: 17,
-    height: 42,
+    bodyRadius: 16,
+    height: 44,
     primaryColor: '#E0A458',
     accentColor: '#FFF3D6',
     isSpecial: true,
@@ -746,8 +746,8 @@ const PRIZE_CATALOG = {
     rarity: 'special',
     rarityLabel: '奇遇',
     baseScore: 150,
-    neckRadius: 11,
-    bodyRadius: 18,
+    neckRadius: 11.5,
+    bodyRadius: 16.5,
     height: 40,
     primaryColor: '#E03131',
     accentColor: '#FFD166',
@@ -761,9 +761,9 @@ const PRIZE_CATALOG = {
     rarity: 'hazard',
     rarityLabel: '挡圈坑',
     baseScore: -120,
-    neckRadius: 12,
-    bodyRadius: 18,
-    height: 36,
+    neckRadius: 11.5,
+    bodyRadius: 16.5,
+    height: 44,
     primaryColor: '#3D9970',
     accentColor: '#C96A40',
     isHazard: true,
@@ -775,9 +775,9 @@ const PRIZE_CATALOG = {
     rarity: 'mythic',
     rarityLabel: '镇摊王',
     baseScore: 850,
-    neckRadius: 15,
-    bodyRadius: 26,
-    height: 62,
+    neckRadius: 14,
+    bodyRadius: 22.5,
+    height: 68,
     primaryColor: '#F2B84B',
     accentColor: '#D93829',
     isBoss: true,
@@ -967,8 +967,9 @@ const BOOTH_STEPS = [
   { tier: 3, zStart: 0.67, zEnd: 0.98, height: 36 }
 ];
 const BASE_RING_INNER_RADIUS = 28;
+const RING_TUBE_WIDTH = 7.0;
 const GIANT_RING_SCALE = 1.45;
-const GRAVITY = 940;
+const GRAVITY = 1280;
 const WIND_ACCEL_FACTOR = 56;
 
 /**
@@ -989,29 +990,61 @@ function getTargetBaseY(target) {
 }
 
 /**
- * 计算瞄准落点处的局部高度：
- * - groundY：准星光环贴合的台面/底座高度
- * - passY：抛物线在 u=1 时穿过的三维高度（若对准奖品则瞄准其颈冠入口高度，确保高台高奖品也能顺畅空心穿顶）
+ * 计算奖品在局部高度 localH = y - baseY 处的分段旋转体轮廓半径：
+ * - localH < 0（若有垫高木箱/红绸底座）：返回底座外径，防止套圈穿透垫箱侧面
+ * - 0 ~ 0.48H：瓶肚/机身最大半径 bodyR
+ * - 0.48H ~ 0.72H：瓶肩平滑收窄过渡段（bodyR -> neckR）
+ * - 0.72H ~ 1.0H：细瓶颈至瓶盖顶口（顶端微收至 0.88 * neckR）
+ */
+function getPrizeProfileRadius(target, localH) {
+  const H = target.height || 44;
+  const neckR = target.neckRadius || 11.5;
+  const bodyR = target.bodyRadius || 17.5;
+  const pedH = target.pedestalHeight || 0;
+
+  if (localH < 0) {
+    if (pedH > 1 && localH >= -(pedH + 2)) {
+      return bodyR + 8;
+    }
+    return 0;
+  }
+  if (localH > H) {
+    return 0;
+  }
+  if (localH < 0.48 * H) {
+    return bodyR;
+  }
+  if (localH < 0.72 * H) {
+    const u = (localH - 0.48 * H) / (0.24 * H);
+    const smooth = u * u * (3 - 2 * u);
+    return bodyR + (neckR - bodyR) * smooth;
+  }
+  if (localH <= 0.90 * H) {
+    return neckR;
+  }
+  const topU = (localH - 0.90 * H) / (0.10 * H);
+  return neckR * (1 - 0.12 * topU);
+}
+
+/**
+ * 计算瞄准落点处的阶梯台面/高台木箱顶面高度（移除会导致瓶前/瓶心突变的高度特判，保持抛物线自然连续）
  */
 function getAimHeights(aimX, aimZ, targets = []) {
   let groundY = getBoothSurfaceHeight(aimZ);
-  let passY = groundY;
-  if (!targets || targets.length === 0) return { groundY, passY };
+  if (!targets || targets.length === 0) return { groundY, passY: groundY };
 
   for (const t of targets) {
     if (t.captured || t.pendingCatch) continue;
+    if ((t.pedestalHeight || 0) <= 1) continue;
     const dx = aimX - t.x;
     const dzWorld = (aimZ - t.z) * STAGE_BOUNDS.zWorldSpan;
     const dist = Math.hypot(dx, dzWorld);
     const bodyR = t.bodyRadius || 18;
-    if (dist <= bodyR + 22) {
-      const baseY = getTargetBaseY(t);
-      groundY = Math.max(groundY, baseY);
-      const neckPass = baseY + Math.min(20, (t.height || 36) * 0.42);
-      passY = Math.max(passY, neckPass);
+    if (dist <= bodyR + 12) {
+      groundY = Math.max(groundY, getTargetBaseY(t));
     }
   }
-  return { groundY, passY };
+  return { groundY, passY: groundY };
 }
 function getElevationAtAim(aimX, aimZ, targets = []) {
   return getAimHeights(aimX, aimZ, targets).groundY;
@@ -1155,11 +1188,12 @@ function computeFlickLaunchParams(pointerHistory = [], startPt = null, endPt = n
 }
 
 /**
- * 空气阻力水平推进曲线：出手瞬间迅猛（斜率 1.36），接近落点时受风阻减速（斜率 0.64）自然垂落套入
+ * 轻质套圈空气阻力水平推进曲线：
+ * 出手初段迅捷，中后段受空气阻力显著减速，末端接近垂直正上方落入瓶口（而非斜切瓶肚！）
  */
 function easeAirDragProgress(u) {
   const clamped = Math.max(0, Math.min(1, u));
-  return clamped * (1.36 - 0.36 * clamped);
+  return 1 - Math.pow(1 - clamped, 2.25);
 }
 
 /**
@@ -1187,11 +1221,10 @@ function createRingFlight({
   const clampedX = Math.max(STAGE_BOUNDS.minX, Math.min(STAGE_BOUNDS.maxX, aimX));
   const aimHeights = getAimHeights(clampedX, clampedZ, targets);
   const landingY = aimY !== null ? aimY : aimHeights.groundY;
-  const passY = aimY !== null ? aimY : aimHeights.passY;
-  const duration = 0.58 + clampedZ * 0.34;
+  const duration = 0.62 + clampedZ * 0.36;
 
-  // 垂直高抛初速度：确保飞越三层阶梯及高台奖品顶部后精准穿过颈冠入口
-  const vy = (passY - startY + 0.5 * GRAVITY * duration * duration) / duration;
+  // 自然高抛初速度：配合末端风阻减速，对准瓶心时从瓶顶正上方垂落，投短时真实落在瓶前或撞击瓶壁
+  const vy = (landingY - startY + 0.5 * GRAVITY * duration * duration) / duration;
   const vz = (clampedZ - startZ) / duration;
   const vx = (clampedX - startX) / duration;
 
@@ -1200,6 +1233,7 @@ function createRingFlight({
   const ax = wind * WIND_ACCEL_FACTOR * windScale;
 
   const initialRoll = Math.max(-0.28, Math.min(0.28, (clampedX - startX) * 0.0014));
+  const innerRadius = BASE_RING_INNER_RADIUS * (giantRing ? GIANT_RING_SCALE : 1) * diffCfg.ringRadiusMultiplier;
 
   return {
     startX,
@@ -1221,7 +1255,9 @@ function createRingFlight({
     elapsed: 0,
     duration,
     difficulty: diffCfg.id,
-    innerRadius: BASE_RING_INNER_RADIUS * (giantRing ? GIANT_RING_SCALE : 1) * diffCfg.ringRadiusMultiplier,
+    innerRadius,
+    tubeWidth: RING_TUBE_WIDTH,
+    outerRadius: innerRadius + RING_TUBE_WIDTH,
     catchMarginBonus: diffCfg.catchMarginBonus,
     rimBounceRestitution: diffCfg.rimBounceRestitution,
     isPerfect: Boolean(isPerfect),
@@ -1230,8 +1266,7 @@ function createRingFlight({
     laserSight: Boolean(laserSight),
     feverActive: Boolean(feverActive),
     skinId,
-    // 3D 空气动力学姿态：仰俯角 pitch、侧倾角 roll、水平飞盘自转相位 spinPhase
-    pitch: -0.32,
+    pitch: -0.34,
     roll: initialRoll,
     pitchVel: 0,
     rollVel: 0,
@@ -1240,6 +1275,10 @@ function createRingFlight({
     bounceCount: 0,
     restTimer: 0,
     alpha: 1,
+    // 严格记录「真正从瓶顶正上方净空穿入」的目标，未穿顶绝不允许判中或半环穿模渲染
+    enteredTarget: null,
+    enteredTargets: [],
+    enteredEntries: [],
     caughtTarget: null,
     pendingOutcome: null,
     slideStartY: 0,
@@ -1312,162 +1351,286 @@ function applyMagnetPull(ring, targets, dt) {
 }
 
 /**
- * 单步推进套圈 3D 飞行、高度碰撞、挂脖摇晃、顺滑落底及台面多次弹跳物理状态
+ * 将已合法从瓶顶套入的套圈圆心约束在奖品当前高度的轮廓外壁之内（防止套圈内壁切进宽瓶肚）
+ */
+function constrainRingAroundTarget(ring, target, yVal) {
+  if (!target) return;
+  const baseY = getTargetBaseY(target);
+  const localH = Math.max(0, yVal - baseY);
+  const profileR = getPrizeProfileRadius(target, localH);
+  const maxOffset = Math.max(0.8, ring.innerRadius - profileR - 1.0);
+  const dx = ring.x - target.x;
+  const dzWorld = (ring.z - target.z) * STAGE_BOUNDS.zWorldSpan;
+  const dist = Math.hypot(dx, dzWorld);
+  if (dist > maxOffset && dist > 0.001) {
+    const ratio = maxOffset / dist;
+    ring.x = target.x + dx * ratio;
+    ring.z = target.z + (dzWorld * ratio) / STAGE_BOUNDS.zWorldSpan;
+  }
+}
+
+/**
+ * 将已合法穿顶的候选目标集合整理为最终命中判定结果
+ */
+function buildEnteredCollisionOutcome(enteredEntries) {
+  const hazards = enteredEntries.filter((c) => c.target.isHazard);
+  const nonHazards = enteredEntries.filter((c) => !c.target.isHazard);
+
+  if (nonHazards.length > 0) {
+    nonHazards.sort((a, b) => a.dist - b.dist);
+    const anySwish = nonHazards.some((c) => c.quality === 'swish');
+    return {
+      outcome: anySwish ? 'swish' : 'edge_catch',
+      hits: nonHazards,
+      multiCatch: nonHazards.length >= 2,
+      bouncedTarget: null
+    };
+  }
+
+  return {
+    outcome: 'hazard',
+    hits: [hazards[0]],
+    multiCatch: false,
+    bouncedTarget: null
+  };
+}
+
+/**
+ * 单步推进套圈 3D 飞行（含每帧 6 子步连续扫掠防穿模碰撞检测）、挂脖摇晃、顺滑落底及台面多次弹跳
  */
 function stepRingFlight(ring, dt, targets = []) {
   if (ring.state === 'flying') {
-    const prevX = ring.x;
-    const prevY = ring.y;
-    const prevZ = ring.z;
+    if (!Array.isArray(ring.enteredTargets)) ring.enteredTargets = [];
+    if (!Array.isArray(ring.enteredEntries)) ring.enteredEntries = [];
+
+    const frameStartX = ring.x;
+    const frameStartZ = ring.z;
+    const prevElapsed = ring.elapsed;
 
     applyMagnetPull(ring, targets, dt);
-    ring.elapsed += dt;
-    const t = ring.elapsed;
-    const u = Math.min(1.25, t / ring.duration);
-    const prog = u <= 1
-      ? easeAirDragProgress(u)
-      : 1 + (u - 1) * 0.64;
 
-    ring.x = ring.startX + (ring.targetAimX - ring.startX) * prog + ring.magnetOffsetX * Math.min(1, u) + 0.5 * ring.ax * t * t;
-    ring.z = ring.startZ + (ring.targetAimZ - ring.startZ) * prog + ring.magnetOffsetZ * Math.min(1, u);
-    ring.y = ring.startY + ring.vy * t - 0.5 * GRAVITY * t * t;
+    const SUBSTEPS = 6;
+    const subDt = dt / SUBSTEPS;
+    const R_in = ring.innerRadius;
+    const R_out = ring.outerRadius || (R_in + (ring.tubeWidth || RING_TUBE_WIDTH));
+    const marginBonus = ring.catchMarginBonus || 0;
 
-    ring.vx = (ring.x - prevX) / Math.max(0.001, dt);
-    ring.vz = (ring.z - prevZ) / Math.max(0.001, dt);
-    ring.vyCurrent = ring.vy - GRAVITY * t;
+    let pX = ring.x;
+    let pY = ring.y;
+    let pZ = ring.z;
 
-    // 空气动力学姿态：出手微仰 -> 最高点平飞 -> 下落微前倾，并保持飞盘陀螺自转
+    for (let step = 1; step <= SUBSTEPS; step++) {
+      const t = prevElapsed + subDt * step;
+      ring.elapsed = t;
+      const u = Math.min(1.35, t / ring.duration);
+      const prog = u <= 1 ? easeAirDragProgress(u) : 1 + (u - 1) * 0.16;
+
+      let curX = ring.startX + (ring.targetAimX - ring.startX) * prog + ring.magnetOffsetX * Math.min(1, u) + 0.5 * ring.ax * t * t;
+      let curZ = ring.startZ + (ring.targetAimZ - ring.startZ) * prog + ring.magnetOffsetZ * Math.min(1, u);
+      let curY = ring.startY + ring.vy * t - 0.5 * GRAVITY * t * t;
+      const vySub = ring.vy - GRAVITY * t;
+      ring.vyCurrent = vySub;
+
+      if (targets.length > 0) {
+        for (const tgt of targets) {
+          if (tgt.captured || tgt.pendingCatch) continue;
+          if (tgt.isGhost && !tgt.ghostSolid) continue;
+
+          const baseY = getTargetBaseY(tgt);
+          const realH = tgt.height || 44;
+          const topY = baseY + realH;
+          const neckR = tgt.neckRadius || 11.5;
+          const bodyR = tgt.bodyRadius || 17.5;
+          const alreadyEntered = ring.enteredTargets.includes(tgt);
+
+          // 1. 严格顶面穿越判定：仅当套圈下降段从 topY 正上方穿过瓶顶平面时，才可能进入套入通道！
+          if (!alreadyEntered && vySub < 0 && pY >= topY && curY < topY) {
+            const frac = (pY - topY) / Math.max(0.0001, pY - curY);
+            const ix = pX + (curX - pX) * frac;
+            const iz = pZ + (curZ - pZ) * frac;
+            const topDist = Math.hypot(ix - tgt.x, (iz - tgt.z) * STAGE_BOUNDS.zWorldSpan);
+            const topR = getPrizeProfileRadius(tgt, realH);
+
+            // 1a. 防尘保护罩拦截弹开
+            if (tgt.shieldHp > 0 && topDist <= R_out + topR) {
+              ring.x = ix;
+              ring.y = topY + 1.2;
+              ring.z = iz;
+              return {
+                landed: true,
+                collision3D: {
+                  outcome: 'swish',
+                  hits: [{ target: tgt, quality: 'swish', dist: topDist }],
+                  multiCatch: false,
+                  bouncedTarget: null,
+                  shieldImpact: true
+                }
+              };
+            }
+
+            const swishMaxDist = Math.max(5.0, (R_in - neckR) * 0.48 + marginBonus * 0.25);
+            const edgeMaxDist = Math.max(swishMaxDist + 2.5, R_in - topR + 1.8 + marginBonus * 0.35);
+
+            // 1b. 瓶口净空穿入（空心 Swish 或擦瓶口内缘挂脖 Edge Catch）
+            if (topDist <= edgeMaxDist && R_in >= bodyR * 0.90) {
+              const quality = topDist <= swishMaxDist ? 'swish' : 'edge_catch';
+              ring.enteredTargets.push(tgt);
+              ring.enteredTarget = ring.enteredTargets[0];
+              ring.enteredEntries.push({ target: tgt, quality, dist: topDist });
+              continue;
+            }
+
+            // 1c. 实体管壁砸在瓶盖顶口上：当场向上向外磕开（绝不穿进瓶身！）
+            if (topDist <= R_out + topR && ring.enteredEntries.length === 0) {
+              ring.x = ix;
+              ring.y = topY + 1.2;
+              ring.z = iz;
+              return {
+                landed: true,
+                collision3D: {
+                  outcome: 'rim_bounce',
+                  hits: [],
+                  multiCatch: false,
+                  bouncedTarget: {
+                    target: tgt,
+                    dx: ix - tgt.x,
+                    dzWorld: (iz - tgt.z) * STAGE_BOUNDS.zWorldSpan,
+                    dist: topDist,
+                    hitCrown: true
+                  }
+                }
+              };
+            }
+          }
+
+          // 2. 瓶身/瓶肩/木箱侧壁刚体阻挡（上升段与下降段全程生效！未从瓶顶穿入绝不允许进入外壁之内！）
+          if (!ring.enteredTargets.includes(tgt) && curY < topY && ring.enteredEntries.length === 0) {
+            const localH = curY - baseY;
+            const profileR = getPrizeProfileRadius(tgt, localH);
+            if (profileR > 0) {
+              const blockDist = R_out + profileR;
+              const dx = curX - tgt.x;
+              const dzWorld = (curZ - tgt.z) * STAGE_BOUNDS.zWorldSpan;
+              const currDist = Math.hypot(dx, dzWorld);
+
+              if (currDist <= blockDist) {
+                // 沿水平法线将套圈严格推回瓶身外壁之外，保证画面零嵌入、零穿模！
+                const safeDist = blockDist + 1.5;
+                let ux = 0;
+                let uz = -1;
+                if (currDist > 0.001) {
+                  ux = dx / currDist;
+                  uz = dzWorld / currDist;
+                }
+                ring.x = tgt.x + ux * safeDist;
+                ring.z = tgt.z + (uz * safeDist) / STAGE_BOUNDS.zWorldSpan;
+                ring.y = curY;
+                ring.vx = (ring.x - frameStartX) / Math.max(0.001, subDt * step);
+                ring.vz = (ring.z - frameStartZ) / Math.max(0.001, subDt * step);
+
+                return {
+                  landed: true,
+                  collision3D: {
+                    outcome: 'rim_bounce',
+                    hits: [],
+                    multiCatch: false,
+                    bouncedTarget: {
+                      target: tgt,
+                      dx: ux * safeDist,
+                      dzWorld: uz * safeDist,
+                      dist: safeDist,
+                      blockDist,
+                      hitSide: true
+                    }
+                  }
+                };
+              }
+            }
+          }
+        }
+      }
+
+      // 3. 对已合法从瓶顶穿入的套圈，施加瓶颈/瓶肚内壁防穿模引导，并在到达脖颈高度时进入挂脖/滑落阶段
+      if (ring.enteredEntries.length > 0) {
+        ring.x = curX;
+        ring.y = curY;
+        ring.z = curZ;
+        if (ring.enteredTargets.length === 1) {
+          constrainRingAroundTarget(ring, ring.enteredTarget, curY);
+          curX = ring.x;
+          curZ = ring.z;
+        }
+        const primary = ring.enteredTarget;
+        const primaryBaseY = getTargetBaseY(primary);
+        const primaryH = primary.height || 44;
+        const neckTriggerY = primaryBaseY + Math.min(20, primaryH * 0.46);
+        if (vySub < 0 && curY <= neckTriggerY) {
+          ring.y = neckTriggerY;
+          return {
+            landed: true,
+            collision3D: buildEnteredCollisionOutcome(ring.enteredEntries)
+          };
+        }
+      }
+
+      // 4. 触碰阶梯台面：若未曾从任何奖品顶部穿入，彻底关闭底面盲判漏洞，直接判为落空弹跳(miss)！
+      const floorY = getBoothSurfaceHeight(curZ);
+      if (curY <= floorY && vySub <= 0) {
+        ring.x = curX;
+        ring.y = floorY;
+        ring.z = curZ;
+        if (ring.enteredEntries.length > 0) {
+          return {
+            landed: true,
+            collision3D: buildEnteredCollisionOutcome(ring.enteredEntries)
+          };
+        }
+        return {
+          landed: true,
+          collision3D: {
+            outcome: 'miss',
+            hits: [],
+            multiCatch: false,
+            bouncedTarget: null
+          }
+        };
+      }
+
+      pX = curX;
+      pY = curY;
+      pZ = curZ;
+    }
+
+    ring.x = pX;
+    ring.y = pY;
+    ring.z = pZ;
+    ring.vx = (ring.x - frameStartX) / Math.max(0.001, dt);
+    ring.vz = (ring.z - frameStartZ) / Math.max(0.001, dt);
+
     ring.spinPhase += ring.spinSpeed * dt;
-    ring.pitch = Math.max(-0.36, Math.min(0.24, -ring.vyCurrent * 0.00055));
+    ring.pitch = Math.max(-0.36, Math.min(0.24, -ring.vyCurrent * 0.00048));
     ring.roll = Math.max(-0.30, Math.min(0.30, ring.vx * 0.00075));
 
     const proj = projectWorldToScreen(ring.x, Math.max(getBoothSurfaceHeight(ring.z), ring.y), ring.z);
     ring.trail.push({ x: proj.x, y: proj.y, scale: proj.scale, life: 1.0 });
     if (ring.trail.length > 14) ring.trail.shift();
 
-    // 下落段进行三维高度碰撞检测（顶冠磕碰 / 侧壁撞击 / 穿颈入套）
-    if (ring.vyCurrent < 0 && targets.length > 0) {
-      for (const tgt of targets) {
-        if (tgt.captured || tgt.pendingCatch) continue;
-        if (tgt.isGhost && !tgt.ghostSolid) continue;
-
-        const baseY = getTargetBaseY(tgt);
-        const prizeH = tgt.height || 38;
-        const crownY = baseY + prizeH * 0.72;
-        const neckY = baseY + Math.min(15, prizeH * 0.34);
-        const neckR = tgt.neckRadius || 12;
-        const bodyR = tgt.bodyRadius || 19;
-        const marginBonus = ring.catchMarginBonus || 0;
-        const catchMargin = Math.max(9.5, ring.innerRadius - neckR * 0.32 + marginBonus);
-        const bounceMargin = ring.innerRadius + bodyR * 0.48;
-
-        // A. 飞得过低直接撞击奖品侧壁或高台立柱
-        if (prevY < crownY - 10 && ring.y < crownY - 10 && ring.y >= baseY - 14) {
-          const prevDist = Math.hypot(prevX - tgt.x, (prevZ - tgt.z) * STAGE_BOUNDS.zWorldSpan);
-          const currDist = Math.hypot(ring.x - tgt.x, (ring.z - tgt.z) * STAGE_BOUNDS.zWorldSpan);
-          const sideWallR = ring.innerRadius * 0.78 + bodyR * 0.72;
-          if (prevDist > sideWallR && currDist <= sideWallR) {
-            return {
-              landed: true,
-              collision3D: {
-                outcome: 'rim_bounce',
-                hits: [],
-                multiCatch: false,
-                bouncedTarget: {
-                  target: tgt,
-                  dx: ring.x - tgt.x,
-                  dzWorld: (ring.z - tgt.z) * STAGE_BOUNDS.zWorldSpan,
-                  dist: currDist,
-                  hitSide: true
-                }
-              }
-            };
-          }
-        }
-
-        // B. 从上方穿越奖品顶冠平面：检查护盾弹开或磕顶弹飞
-        if (prevY >= crownY && ring.y < crownY) {
-          const frac = (prevY - crownY) / Math.max(0.001, prevY - ring.y);
-          const ix = prevX + (ring.x - prevX) * frac;
-          const iz = prevZ + (ring.z - prevZ) * frac;
-          const crownDist = Math.hypot(ix - tgt.x, (iz - tgt.z) * STAGE_BOUNDS.zWorldSpan);
-
-          if (tgt.shieldHp > 0 && crownDist <= catchMargin + 5) {
-            ring.x = ix;
-            ring.y = crownY;
-            ring.z = iz;
-            return {
-              landed: true,
-              collision3D: {
-                outcome: 'swish',
-                hits: [{ target: tgt, quality: 'swish', dist: crownDist }],
-                multiCatch: false,
-                bouncedTarget: null,
-                shieldImpact: true
-              }
-            };
-          }
-
-          if (crownDist > catchMargin + 2.5 && crownDist <= bounceMargin) {
-            ring.x = ix;
-            ring.y = crownY;
-            ring.z = iz;
-            return {
-              landed: true,
-              collision3D: {
-                outcome: 'rim_bounce',
-                hits: [],
-                multiCatch: false,
-                bouncedTarget: {
-                  target: tgt,
-                  dx: ix - tgt.x,
-                  dzWorld: (iz - tgt.z) * STAGE_BOUNDS.zWorldSpan,
-                  dist: crownDist,
-                  hitCrown: true
-                }
-              }
-            };
-          }
-        }
-
-        // C. 顺畅穿过顶冠到达奖品脖颈平面：判定空心套入 / 挂脖晃动 / 炸弹触发
-        if (prevY >= neckY && ring.y < neckY) {
-          const frac = (prevY - neckY) / Math.max(0.001, prevY - ring.y);
-          const ix = prevX + (ring.x - prevX) * frac;
-          const iz = prevZ + (ring.z - prevZ) * frac;
-          const neckDist = Math.hypot(ix - tgt.x, (iz - tgt.z) * STAGE_BOUNDS.zWorldSpan);
-
-          if (neckDist <= bounceMargin) {
-            ring.x = ix;
-            ring.y = neckY;
-            ring.z = iz;
-            return { landed: true };
-          }
-        }
-      }
-    }
-
-    // 接触阶梯台面（未命中任何奖品或自由落地）
-    const floorY = getBoothSurfaceHeight(ring.z);
-    if (ring.y <= floorY && ring.vyCurrent <= 0) {
-      ring.y = floorY;
-      return { landed: true };
-    }
     return { landed: false };
   }
 
-  // 挂脖悬念摇晃阶段 -> 随后重力滑落套底
+  // 挂脖悬念摇晃阶段 -> 随后重力滑落套底（全程施加内壁防穿模约束）
   if (ring.state === 'neck_hang') {
     ring.wobbleTime += dt;
     ring.spinPhase += 3.2 * dt;
     if (ring.caughtTarget) {
-      ring.x = ring.caughtTarget.x + ring.hangDir * 4.5 * Math.cos(ring.wobbleTime * 22) * Math.max(0.3, 1 - ring.wobbleTime);
-      ring.z = ring.caughtTarget.z;
       const baseY = getTargetBaseY(ring.caughtTarget);
-      const neckH = Math.min(22, (ring.caughtTarget.height || 38) * 0.56);
+      const neckH = Math.min(24, (ring.caughtTarget.height || 44) * 0.56);
       ring.y = baseY + neckH - ring.wobbleTime * 8;
-      ring.roll = ring.hangDir * (0.38 * Math.cos(ring.wobbleTime * 24) * (1 - ring.wobbleTime * 1.4) + 0.16);
-      ring.pitch = 0.14 * Math.sin(ring.wobbleTime * 20);
+      ring.x = ring.caughtTarget.x + ring.hangDir * 4.2 * Math.cos(ring.wobbleTime * 22) * Math.max(0.3, 1 - ring.wobbleTime);
+      ring.z = ring.caughtTarget.z;
+      constrainRingAroundTarget(ring, ring.caughtTarget, ring.y);
+      ring.roll = ring.hangDir * (0.36 * Math.cos(ring.wobbleTime * 24) * (1 - ring.wobbleTime * 1.4) + 0.14);
+      ring.pitch = 0.13 * Math.sin(ring.wobbleTime * 20);
     }
     if (ring.wobbleTime >= 0.34) {
       ring.state = 'sliding_down';
@@ -1478,19 +1641,22 @@ function stepRingFlight(ring, dt, targets = []) {
     return { landed: false };
   }
 
-  // 沿奖品机身顺滑套落到底座
+  // 沿奖品机身顺滑套落到底座（全程约束内孔包裹在瓶肚外壁之外）
   if (ring.state === 'sliding_down') {
     ring.wobbleTime += dt;
     ring.spinPhase += 5.5 * dt;
     const slideDuration = 0.20;
     const p = Math.min(1, ring.wobbleTime / slideDuration);
-    const eased = p * p; // 重力加速落底
+    const eased = p * p;
     if (ring.caughtTarget) {
       ring.x += (ring.caughtTarget.x - ring.x) * Math.min(1, dt * 18);
       ring.z += (ring.caughtTarget.z - ring.z) * Math.min(1, dt * 18);
       ring.slideTargetY = getTargetBaseY(ring.caughtTarget) + 1.5;
     }
     ring.y = ring.slideStartY + (ring.slideTargetY - ring.slideStartY) * eased;
+    if (ring.caughtTarget) {
+      constrainRingAroundTarget(ring, ring.caughtTarget, ring.y);
+    }
     ring.roll *= (1 - Math.min(1, dt * 10));
     ring.pitch *= (1 - Math.min(1, dt * 10));
 
@@ -1512,6 +1678,7 @@ function stepRingFlight(ring, dt, targets = []) {
       ring.x = ring.caughtTarget.x;
       ring.z = ring.caughtTarget.z;
       ring.y = getTargetBaseY(ring.caughtTarget) + 1.2 + Math.abs(Math.sin(ring.wobbleTime * 34)) * 2.4 * ring.wobbleAmp;
+      constrainRingAroundTarget(ring, ring.caughtTarget, ring.y);
     }
     ring.roll = Math.sin(ring.wobbleTime * 30) * 0.12 * ring.wobbleAmp;
     ring.pitch = Math.cos(ring.wobbleTime * 26) * 0.08 * ring.wobbleAmp;
@@ -1563,6 +1730,31 @@ function stepRingFlight(ring, dt, targets = []) {
     } else if (prevZ < 0.67 && ring.z >= 0.67 && ring.y < 34) {
       ring.z = 0.665;
       ring.vz = -Math.abs(ring.vz) * 0.42;
+    }
+
+    // 弹跳过程中碰到其他奖品瓶身/木箱外壁同样刚体推开，杜绝二次弹跳穿模
+    const R_out = ring.outerRadius || (ring.innerRadius + RING_TUBE_WIDTH);
+    for (const tgt of targets) {
+      if (tgt.captured || tgt.pendingCatch) continue;
+      const baseY = getTargetBaseY(tgt);
+      const topY = baseY + (tgt.height || 44);
+      if (ring.y < topY) {
+        const profileR = getPrizeProfileRadius(tgt, ring.y - baseY);
+        if (profileR > 0) {
+          const blockDist = R_out + profileR;
+          const dx = ring.x - tgt.x;
+          const dzW = (ring.z - tgt.z) * STAGE_BOUNDS.zWorldSpan;
+          const dist = Math.hypot(dx, dzW);
+          if (dist < blockDist && dist > 0.001) {
+            const ux = dx / dist;
+            const uz = dzW / dist;
+            ring.x = tgt.x + ux * (blockDist + 1.2);
+            ring.z = tgt.z + (uz * (blockDist + 1.2)) / STAGE_BOUNDS.zWorldSpan;
+            ring.vx = ux * Math.max(40, Math.abs(ring.vx) * 0.55);
+            ring.vz = (uz * 45) / STAGE_BOUNDS.zWorldSpan;
+          }
+        }
+      }
     }
 
     const floorY = getBoothSurfaceHeight(ring.z);
@@ -1647,12 +1839,13 @@ function evaluateRingLanding(ring, targets) {
     const dzWorld = (ring.z - target.z) * STAGE_BOUNDS.zWorldSpan;
     const dist = Math.hypot(dx, dzWorld);
 
-    const neckR = target.neckRadius || 12;
-    const bodyR = target.bodyRadius || 19;
+    const neckR = target.neckRadius || 11.5;
+    const bodyR = target.bodyRadius || 17.5;
+    const R_out = ring.outerRadius || (ring.innerRadius + RING_TUBE_WIDTH);
     const marginBonus = ring.catchMarginBonus || 0;
-    const swishMargin = Math.max(5.5, (ring.innerRadius - neckR) * 0.5 + marginBonus * 0.35);
-    const catchMargin = Math.max(swishMargin + 3.5, ring.innerRadius - neckR * 0.32 + marginBonus);
-    const bounceMargin = ring.innerRadius + bodyR * 0.45;
+    const swishMargin = Math.max(5.0, (ring.innerRadius - neckR) * 0.48 + marginBonus * 0.25);
+    const catchMargin = Math.max(swishMargin + 2.5, ring.innerRadius - neckR + marginBonus * 0.4);
+    const bounceMargin = R_out + bodyR * 0.65;
 
     if (dist <= swishMargin) {
       caught.push({ target, quality: 'swish', dist });
@@ -5403,7 +5596,9 @@ class CanvasUIRenderer {
       }
     }
 
-    // 2. 建立「套圈-奖品」三维穿套归属映射（后半环在奖品后、前半环在奖品前的真实闭环遮挡）
+    // 2. 严格三维穿套遮挡映射：
+    // 仅当套圈物理上已真正从奖品顶口穿入（caughtTarget 或 enteredTarget）时，才分前后半环穿套绘制；
+    // 侧面掠过、投短撞瓶身或高空飞越的套圈一律作为完整圆环按真实三维前后/高低关系绘制，彻底杜绝半环插进瓶肚的视觉穿模！
     const overlappingMap = new Map();
     const standaloneRings = [];
 
@@ -5411,17 +5606,8 @@ class CanvasUIRenderer {
       let hostTarget = null;
       if (r.caughtTarget && !r.caughtTarget.captured) {
         hostTarget = r.caughtTarget;
-      } else if (r.state === 'flying') {
-        for (const t of state.env.targets) {
-          if (t.captured) continue;
-          const baseY = getTargetBaseY(t);
-          const topY = baseY + (t.height || 38) + 10;
-          const dist = Math.hypot(r.x - t.x, (r.z - t.z) * STAGE_BOUNDS.zWorldSpan);
-          if (dist <= r.innerRadius + (t.bodyRadius || 18) * 0.72 && r.y >= baseY - 6 && r.y <= topY) {
-            hostTarget = t;
-            break;
-          }
-        }
+      } else if (r.state === 'flying' && r.enteredTarget && !r.enteredTarget.captured) {
+        hostTarget = r.enteredTarget;
       }
 
       if (hostTarget) {
@@ -5437,7 +5623,18 @@ class CanvasUIRenderer {
       renderQueue.push({ kind: 'target', z: t.z, obj: t, rings: overlappingMap.get(t) || [] });
     }
     for (const r of standaloneRings) {
-      renderQueue.push({ kind: 'ring', z: r.z, obj: r });
+      // 若独立飞行套圈处于某奖品顶面正上方高空飞越，排序优先级高于下方较矮奖品，避免被脚下矮瓶错误遮挡
+      let sortZ = r.z;
+      if (r.state === 'flying') {
+        for (const t of state.env.targets) {
+          if (t.captured) continue;
+          const topY = getTargetBaseY(t) + (t.height || 44);
+          if (r.y >= topY && Math.abs(r.x - t.x) <= r.innerRadius + (t.bodyRadius || 18) && Math.abs(r.z - t.z) < 0.08) {
+            sortZ = Math.min(sortZ, t.z - 0.002);
+          }
+        }
+      }
+      renderQueue.push({ kind: 'ring', z: sortZ, obj: r });
     }
     renderQueue.sort((a, b) => b.z - a.z);
 
@@ -6680,6 +6877,10 @@ class NeonRingTossGame {
    */
   startRingBounce(ring, { dx = 0, dzWorld = 0, vyBoost = 180 } = {}) {
     ring.state = 'bouncing';
+    ring.enteredTarget = null;
+    ring.enteredTargets = [];
+    ring.enteredEntries = [];
+    ring.caughtTarget = null;
     ring.wobbleTime = 0;
     const norm = Math.hypot(dx, dzWorld) || 1;
     const nx = dx / norm;
@@ -6813,14 +7014,14 @@ class NeonRingTossGame {
       this.startRingBounce(ring, {
         dx: b.dx || 20,
         dzWorld: b.dzWorld || -18,
-        vyBoost: b.hitSide ? 125 : 195
+        vyBoost: b.hitSide ? 118 : 195
       });
 
       this.state.combo = 0;
       this.audio.playRimBounce();
       this.adapter.vibrate('light');
       this.effects.spawnSparks(proj.x, proj.y, '#FFD166', 12);
-      this.effects.spawnFloatingText(proj.x, proj.y - 14, b.hitSide ? '💥 撞壁弹开!' : '💥 磕顶弹开!', {
+      this.effects.spawnFloatingText(proj.x, proj.y - 14, b.hitSide ? '💥 撞瓶身弹开!' : '💥 磕瓶口弹开!', {
         color: '#FF9F1C',
         size: 16
       });
