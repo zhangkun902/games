@@ -1,0 +1,313 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+import {
+  projectWorldToScreen,
+  computeReleaseQuality,
+  screenAimToLaunchParams,
+  createRingFlight,
+  simulateTrajectory,
+  stepRingFlight,
+  evaluateRingLanding,
+  getComboMultiplier,
+  calculateCatchScore
+} from '../src/core/physics.js';
+import { PRIZE_LIST, ACTIVE_ITEMS } from '../src/data/prizes.js';
+import { RING_SKINS } from '../src/data/skins.js';
+import { ACHIEVEMENTS } from '../src/data/achievements.js';
+import {
+  CAMPAIGN_LEVELS,
+  instantiateLevelTargets,
+  generateEndlessWave,
+  evaluateLevelSettlement
+} from '../src/data/levels.js';
+import { createMemoryAdapter } from '../src/platform/index.js';
+import { GameProfileStore } from '../src/state/storage.js';
+import { NeonRingTossGame } from '../src/game.js';
+import { buildWeChatMiniGame } from '../scripts/build-wx.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, '..');
+
+test('2.5D perspective projection scales monotonically with depth and height', () => {
+  const near = projectWorldToScreen(0, 0, 0.2);
+  const far = projectWorldToScreen(0, 0, 0.8);
+  assert.ok(near.scale > far.scale, 'near scale should be larger than far scale');
+  assert.ok(near.y > far.y, 'near floor should be lower on canvas than far floor');
+
+  const elevated = projectWorldToScreen(0, 30, 0.5);
+  const ground = projectWorldToScreen(0, 0, 0.5);
+  assert.ok(elevated.y < ground.y, 'elevated object should project higher on screen');
+});
+
+test('Parabolic trajectory, crosswind drift, Laser Sight immunity, and Perfect Release', () => {
+  const noWind = simulateTrajectory({ aimX: 40, aimZ: 0.54, wind: 0 });
+  assert.ok(Math.abs(noWind.landingWorld.x - 40) < 0.01);
+  assert.ok(Math.abs(noWind.landingWorld.z - 0.54) < 0.01);
+
+  const windy = simulateTrajectory({ aimX: 40, aimZ: 0.54, wind: 2.0, laserSight: false });
+  assert.ok(windy.landingWorld.x > 50, 'positive crosswind should push ring to the right');
+
+  const laserProtected = simulateTrajectory({ aimX: 40, aimZ: 0.54, wind: 2.0, laserSight: true });
+  assert.ok(Math.abs(laserProtected.landingWorld.x - 40) < 0.01, 'laser sight should neutralize wind');
+
+  // Sweet-spot Perfect Release check (ringFactor == 1.0 when cycle == 0.65 / 0.9)
+  const sweetTime = (0.65 / 0.9) * 1.3;
+  const rq = computeReleaseQuality(sweetTime);
+  assert.equal(rq.isPerfect, true);
+  assert.equal(rq.scoreMultiplier, 1.25);
+
+  // Upward push aim & downward slingshot aim both produce valid launch params
+  const pushUp = screenAimToLaunchParams({ x: 225, y: 680 }, { x: 265, y: 520 });
+  const pullDown = screenAimToLaunchParams({ x: 225, y: 600 }, { x: 185, y: 710 });
+  assert.equal(pushUp.valid, true);
+  assert.equal(pullDown.valid, true);
+  assert.ok(pushUp.aimX > 0 && pullDown.aimX > 0);
+});
+
+test('Collision detection covers Swish, Edge Catch, Rim Bounce, Hazard, and Giant Multi-Catch', () => {
+  const lvlTargets = instantiateLevelTargets({
+    targets: [
+      { prizeId: 'lucky_cat', x: 0, z: 0.5 },
+      { prizeId: 'rubber_duck', x: 32, z: 0.5 },
+      { prizeId: 'bomb_peg', x: -100, z: 0.5 }
+    ]
+  });
+
+  // 1. Hollow Swish
+  const swishRing = createRingFlight({ aimX: 0, aimZ: 0.5 });
+  swishRing.x = 2;
+  swishRing.z = 0.5;
+  const swishRes = evaluateRingLanding(swishRing, lvlTargets);
+  assert.equal(swishRes.outcome, 'swish');
+  assert.equal(swishRes.hits.length, 1);
+
+  // 2. Edge Wobble Catch
+  const edgeRing = createRingFlight({ aimX: 0, aimZ: 0.5 });
+  edgeRing.x = 14;
+  edgeRing.z = 0.5;
+  const edgeRes = evaluateRingLanding(edgeRing, lvlTargets);
+  assert.equal(edgeRes.outcome, 'edge_catch');
+
+  // 3. Rim Physical Bounce
+  const bounceRing = createRingFlight({ aimX: 0, aimZ: 0.5 });
+  bounceRing.x = 33;
+  bounceRing.z = 0.58; // outside catch, within rim collision of rubber_duck
+  const singleTarget = [lvlTargets[0]];
+  bounceRing.x = 32;
+  bounceRing.z = 0.5;
+  const bounceRes = evaluateRingLanding(bounceRing, singleTarget);
+  assert.equal(bounceRes.outcome, 'rim_bounce');
+  assert.ok(bounceRes.bouncedTarget);
+
+  // 4. Giant Ring Multi-Catch (一箭双雕)
+  const giantRing = createRingFlight({ aimX: 16, aimZ: 0.5, giantRing: true });
+  giantRing.x = 16;
+  giantRing.z = 0.5;
+  const multiRes = evaluateRingLanding(giantRing, lvlTargets);
+  assert.equal(multiRes.multiCatch, true);
+  assert.equal(multiRes.hits.length, 2);
+
+  // 5. Bomb Peg Hazard
+  const bombRing = createRingFlight({ aimX: -100, aimZ: 0.5 });
+  bombRing.x = -100;
+  bombRing.z = 0.5;
+  const bombRes = evaluateRingLanding(bombRing, lvlTargets);
+  assert.equal(bombRes.outcome, 'hazard');
+});
+
+test('Combo, Swish, Perfect, Pedestal 2X, and FEVER scoring formula', () => {
+  assert.equal(getComboMultiplier(1), 1.0);
+  assert.equal(getComboMultiplier(3), 1.5);
+  assert.equal(getComboMultiplier(10), 2.5);
+
+  const score = calculateCatchScore({
+    baseScore: 200,
+    pedestalMultiplier: 2,
+    isSwish: true,
+    isPerfect: true,
+    combo: 3,
+    feverActive: true,
+    multiCatch: false
+  });
+  // 200 * 2 (pedestal) * 1.5 (swish) * 1.25 (perfect) * 1.5 (combo3) * 2.0 (fever) = 2250
+  assert.equal(score, 2250);
+});
+
+test('10 Campaign levels, 13 prizes, 5 skins, 8 achievements, and Boss shield mechanics', () => {
+  assert.equal(CAMPAIGN_LEVELS.length, 10);
+  assert.ok(PRIZE_LIST.length >= 13);
+  assert.equal(RING_SKINS.length, 5);
+  assert.equal(ACHIEVEMENTS.length, 8);
+  assert.equal(Object.keys(ACTIVE_ITEMS).length, 3);
+
+  // Level 8 is 60s timed, Level 10 features Cyber Dragon Boss with shield
+  assert.equal(CAMPAIGN_LEVELS[7].timeLimit, 60);
+  const bossSpec = CAMPAIGN_LEVELS[9].targets.find((t) => t.prizeId === 'cyber_dragon');
+  assert.ok(bossSpec);
+  assert.equal(bossSpec.shieldHp, 1);
+
+  // Verify 2-hit shield break -> capture in live NeonRingTossGame simulation
+  const adapter = createMemoryAdapter();
+  const game = new NeonRingTossGame(adapter);
+  game.startCampaignLevel(7);
+  const trophy = game.state.env.targets.find((t) => t.prizeId === 'golden_trophy');
+  assert.equal(trophy.shieldHp, 1);
+
+  // Disable wind for deterministic hit test
+  game.state.env.wind = 0;
+  game.state.env.windRange = [0, 0];
+
+  // First hit breaks shield
+  const r1 = game.tossAtWorld(trophy.x, trophy.z, { perfect: true });
+  while (r1.state === 'flying') {
+    game.update(0.02);
+  }
+  assert.equal(trophy.shieldHp, 0);
+  assert.equal(trophy.captured, false);
+
+  // Second hit captures golden trophy
+  const r2 = game.tossAtWorld(trophy.x, trophy.z, { perfect: true });
+  while (r2.state === 'flying') {
+    game.update(0.02);
+  }
+  assert.equal(trophy.captured, true);
+  assert.ok(game.state.score > 500);
+
+  //Endless wave 5 spawns Boss wave
+  const wave5 = generateEndlessWave(5);
+  assert.equal(wave5.isBossWave, true);
+  assert.ok(wave5.targets.some((t) => t.prizeId === 'cyber_dragon'));
+});
+
+test('Leaderboard sorting, rank promotion tracking, nickname persistence, and level unlock', () => {
+  const adapter = createMemoryAdapter();
+  const store = new GameProfileStore(adapter);
+
+  assert.equal(store.getLeaderboard('campaign').length, 11);
+  assert.equal(store.getLeaderboard('campaign').find((e) => e.isPlayer).rank, 11);
+
+  const lvl1 = CAMPAIGN_LEVELS[0];
+  const settlement = evaluateLevelSettlement({
+    levelDef: lvl1,
+    score: 1200,
+    ringsLeft: 4,
+    allCleared: true
+  });
+  assert.equal(settlement.stars, 3);
+  assert.equal(settlement.ringBonus, 240);
+
+  store.recordCampaignSettlement(1, settlement);
+  assert.equal(store.profile.unlockedLevel, 2);
+
+  const boardAfter = store.getLeaderboard('campaign');
+  const playerRow = boardAfter.find((e) => e.isPlayer);
+  assert.ok(playerRow.rank < 11, 'player should climb past initial rivals');
+  assert.ok(playerRow.promotion > 0, 'rank promotion delta should be recorded');
+
+  store.setNickname('赛博套圈宗师');
+  const reloaded = new GameProfileStore(adapter);
+  assert.equal(reloaded.profile.nickname, '赛博套圈宗师');
+  assert.equal(reloaded.getTotalStars(), 3);
+});
+
+test('WeChat Mini Game build-wx export has zero DOM references and boots in mocked wx runtime', () => {
+  const buildInfo = buildWeChatMiniGame();
+  assert.ok(fs.existsSync(path.join(buildInfo.outDir, 'game.js')));
+  assert.ok(fs.existsSync(path.join(buildInfo.outDir, 'game.json')));
+  assert.ok(fs.existsSync(path.join(buildInfo.outDir, 'project.config.json')));
+  assert.ok(fs.existsSync(path.join(buildInfo.outDir, 'open-data-context', 'index.js')));
+
+  const bundleCode = fs.readFileSync(buildInfo.bundlePath, 'utf8');
+  assert.equal(/document\./.test(bundleCode), false, 'wx bundle must not touch document DOM');
+
+  // Create minimal 2D canvas context mock and run bundle inside Node VM
+  const noop = () => {};
+  const gradMock = { addColorStop: noop };
+  const ctxMock = new Proxy(
+    {
+      createLinearGradient: () => gradMock,
+      createRadialGradient: () => gradMock,
+      measureText: () => ({ width: 40 })
+    },
+    {
+      get(target, prop) {
+        if (prop in target) return target[prop];
+        return noop;
+      },
+      set(target, prop, val) {
+        target[prop] = val;
+        return true;
+      }
+    }
+  );
+
+  let rafCallback = null;
+  const wxStorage = new Map();
+  const wxMock = {
+    getSystemInfoSync: () => ({
+      windowWidth: 390,
+      windowHeight: 844,
+      pixelRatio: 3,
+      safeArea: { top: 47, bottom: 810 }
+    }),
+    getMenuButtonBoundingClientRect: () => ({ top: 48, bottom: 80, left: 290, right: 378 }),
+    createCanvas: () => ({
+      width: 450,
+      height: 800,
+      getContext: () => ctxMock
+    }),
+    getOpenDataContext: () => ({
+      canvas: { width: 380, height: 440 },
+      postMessage: noop
+    }),
+    onTouchStart: noop,
+    onTouchMove: noop,
+    onTouchEnd: noop,
+    onTouchCancel: noop,
+    getStorageSync: (k) => wxStorage.get(k) || '',
+    setStorageSync: (k, v) => wxStorage.set(k, v),
+    setUserCloudStorage: noop,
+    vibrateShort: noop
+  };
+
+  const sandbox = {
+    wx: wxMock,
+    console,
+    Math,
+    Date,
+    JSON,
+    Object,
+    Array,
+    Number,
+    String,
+    Boolean,
+    Map,
+    Set,
+    Promise,
+    requestAnimationFrame: (cb) => {
+      rafCallback = cb;
+      return 1;
+    },
+    cancelAnimationFrame: noop,
+    setTimeout,
+    clearTimeout
+  };
+  sandbox.globalThis = sandbox;
+
+  vm.runInNewContext(bundleCode, sandbox);
+  assert.ok(sandbox.__NEON_RING_TOSS_WX__, 'WeChat game instance should initialize');
+  assert.ok(rafCallback, 'Main loop should schedule animation frame');
+
+  // Step a couple frames across scenes to verify zero runtime exceptions in wx mode
+  rafCallback(16);
+  sandbox.__NEON_RING_TOSS_WX__.startCampaignLevel(10);
+  rafCallback(32);
+  sandbox.__NEON_RING_TOSS_WX__.scene = 'leaderboard';
+  rafCallback(48);
+  sandbox.__NEON_RING_TOSS_WX__.stop();
+});

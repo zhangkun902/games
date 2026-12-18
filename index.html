@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%2300F5D4' stroke-width='8'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%23FFD166' stroke-width='4'/%3E%3C/svg%3E" />
+  <title>霓虹街机大厅 | Games Arcade</title>
+  <style>
+    :root {
+      --bg-deep: #090818;
+      --bg-mid: #161233;
+      --cyan: #00f5d4;
+      --magenta: #ff2a85;
+      --gold: #ffd166;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(255, 42, 133, 0.22), transparent 45%),
+        radial-gradient(circle at 80% 75%, rgba(0, 245, 212, 0.20), transparent 45%),
+        linear-gradient(160deg, var(--bg-deep), var(--bg-mid));
+      color: #f8f9ff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      overflow-x: hidden;
+    }
+    .card {
+      max-width: 520px;
+      width: 100%;
+      background: rgba(18, 16, 44, 0.82);
+      border: 1px solid rgba(0, 245, 212, 0.38);
+      border-radius: 24px;
+      padding: 36px 30px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 36px rgba(0, 245, 212, 0.16);
+      backdrop-filter: blur(14px);
+      text-align: center;
+    }
+    .badge {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      letter-spacing: 1.5px;
+      color: var(--cyan);
+      border: 1px solid rgba(0, 245, 212, 0.5);
+      background: rgba(0, 245, 212, 0.1);
+      margin-bottom: 16px;
+    }
+    h1 {
+      font-size: 34px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      background: linear-gradient(90deg, var(--cyan), #ffffff, var(--gold), var(--magenta));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 12px;
+    }
+    p {
+      color: rgba(235, 238, 255, 0.8);
+      line-height: 1.65;
+      font-size: 15px;
+      margin-bottom: 24px;
+    }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 28px;
+    }
+    .tag {
+      font-size: 12px;
+      padding: 5px 11px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #d8deff;
+    }
+    .cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      padding: 16px 28px;
+      border-radius: 14px;
+      font-size: 18px;
+      font-weight: 800;
+      text-decoration: none;
+      color: #090818;
+      background: linear-gradient(90deg, var(--cyan), var(--gold));
+      box-shadow: 0 0 26px rgba(0, 245, 212, 0.45);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .cta:hover {
+      transform: translateY(-2px) scale(1.01);
+      box-shadow: 0 0 36px rgba(255, 209, 102, 0.65);
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <span class="badge">CYBER NIGHT MARKET ARCADE</span>
+    <h1>霓虹套圈王</h1>
+    <p>国潮赛博夜市 2.5D 街机套圈游戏 —— 10 大递进闯关、无尽挑战、连击狂热、主动道具、皮肤图鉴与多维排行榜，支持微信小游戏一键无缝迁移。</p>
+    <div class="tags">
+      <span class="tag">纯 Canvas 2D</span>
+      <span class="tag">2.5D 抛物线物理</span>
+      <span class="tag">10 关 + Boss 赛博神龙</span>
+      <span class="tag">Web Audio 合成音效</span>
+      <span class="tag">微信小游戏就绪</span>
+    </div>
+    <a class="cta" href="./ring-toss/">立即进入夜市开玩 →</a>
+  </main>
+</body>
+</html>

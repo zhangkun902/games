@@ -1,0 +1,15 @@
+{
+  "description": "霓虹套圈王 (Neon Ring Toss) 微信小游戏工程",
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "enhance": true,
+    "minified": true,
+    "newFeature": true
+  },
+  "compileType": "game",
+  "libVersion": "3.3.4",
+  "appid": "touristappid",
+  "projectname": "neon-ring-toss-wx",
+  "condition": {}
+}
