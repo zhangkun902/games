@@ -1,9 +1,17 @@
-import { projectWorldToScreen, simulateTrajectory, computeReleaseQuality } from '../core/physics.js';
+import {
+  STAGE_BOUNDS,
+  BOOTH_STEPS,
+  getBoothSurfaceHeight,
+  getTargetBaseY,
+  projectWorldToScreen,
+  simulateTrajectory,
+  computeReleaseQuality
+} from '../core/physics.js';
 import { PRIZE_LIST, ITEM_LIST } from '../data/prizes.js';
-import { RING_SKINS } from '../data/skins.js';
+import { RING_SKINS, getSkinById } from '../data/skins.js';
 import { CAMPAIGN_LEVELS } from '../data/levels.js';
 import { ACHIEVEMENTS } from '../data/achievements.js';
-import { drawPrizeArtwork, drawStageTarget, drawRing25D } from './prizeRenderer.js';
+import { drawPrizeArtwork, drawStageTarget, drawRing25D, drawRingHalf } from './prizeRenderer.js';
 
 function roundRectPath(ctx, x, y, w, h, r = 12) {
   const radius = Math.min(r, w * 0.5, h * 0.5);
@@ -59,91 +67,703 @@ export function drawNightMarketBackground(ctx, timeSec, effects, feverActive = f
   ctx.restore();
 }
 
-export function drawPerspectiveStage(ctx, timeSec, { feverActive = false, hasConveyor = false } = {}) {
-  const nearL = projectWorldToScreen(-185, 0, 0.08);
-  const nearR = projectWorldToScreen(185, 0, 0.08);
-  const farL = projectWorldToScreen(-185, 0, 0.98);
-  const farR = projectWorldToScreen(185, 0, 0.98);
-
+/**
+ * 绘制夜市摊位顶部红金雨棚布帘与随风轻摆的暖黄钨丝串灯
+ */
+export function drawMarketCanopyAndLights(ctx, timeSec, { wind = 0, topY = 98 } = {}) {
   ctx.save();
 
-  // 展台台面梯形主体
-  const deckGrad = ctx.createLinearGradient(0, farL.y, 0, nearL.y);
-  deckGrad.addColorStop(0, feverActive ? '#2A134B' : '#19153E');
-  deckGrad.addColorStop(0.6, '#120F2E');
-  deckGrad.addColorStop(1, '#0A081C');
+  // 左右两侧摊位木质立柱
+  const poleGradL = ctx.createLinearGradient(14, 0, 28, 0);
+  poleGradL.addColorStop(0, '#2B130B');
+  poleGradL.addColorStop(0.5, '#6B3720');
+  poleGradL.addColorStop(1, '#240E08');
+  ctx.fillStyle = poleGradL;
+  ctx.fillRect(16, topY + 10, 11, 185);
+  ctx.fillRect(423, topY + 10, 11, 185);
 
-  ctx.fillStyle = deckGrad;
+  // 悬挂暖黄钨丝串灯电线（微风轻摆）
+  const sway = Math.sin(timeSec * 2.2) * 2.5 + wind * 2.6;
+  ctx.strokeStyle = 'rgba(28, 22, 24, 0.9)';
+  ctx.lineWidth = 1.8;
   ctx.beginPath();
-  ctx.moveTo(farL.x, farL.y);
-  ctx.lineTo(farR.x, farR.y);
-  ctx.lineTo(nearR.x, nearR.y);
-  ctx.lineTo(nearL.x, nearL.y);
+  ctx.moveTo(20, topY + 26);
+  ctx.quadraticCurveTo(225 + sway * 1.5, topY + 58, 430, topY + 26);
+  ctx.stroke();
+
+  // 9 盏暖黄玻璃钨丝灯泡与柔和暖光晕
+  const bulbCount = 9;
+  for (let i = 0; i < bulbCount; i++) {
+    const u = (i + 0.5) / bulbCount;
+    const bx = 26 + u * 398 + sway * Math.sin(u * Math.PI);
+    const sag = 4 * u * (1 - u);
+    const by = topY + 26 + sag * 30;
+    const flicker = 0.92 + 0.08 * Math.sin(timeSec * 5.5 + i * 1.7);
+
+    // 暖光晕
+    const halo = ctx.createRadialGradient(bx, by + 6, 1, bx, by + 6, 28 * flicker);
+    halo.addColorStop(0, 'rgba(255, 224, 140, 0.42)');
+    halo.addColorStop(0.45, 'rgba(255, 176, 68, 0.16)');
+    halo.addColorStop(1, 'rgba(255, 150, 40, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(bx, by + 6, 28 * flicker, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 灯头黑座与玻璃灯泡
+    ctx.fillStyle = '#231F20';
+    ctx.fillRect(bx - 2.2, by - 1, 4.4, 4);
+    ctx.fillStyle = '#FFF5CC';
+    ctx.beginPath();
+    ctx.ellipse(bx, by + 6.5, 3.8, 5.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 顶部国潮夜市红金波浪雨棚布帘
+  const awningH = 24;
+  const awningGrad = ctx.createLinearGradient(0, topY, 0, topY + awningH + 8);
+  awningGrad.addColorStop(0, '#590A1B');
+  awningGrad.addColorStop(0.55, '#9E1430');
+  awningGrad.addColorStop(1, '#6E0C20');
+  ctx.fillStyle = awningGrad;
+
+  const scallops = 9;
+  const segW = 426 / scallops;
+  ctx.beginPath();
+  ctx.moveTo(12, topY);
+  ctx.lineTo(438, topY);
+  ctx.lineTo(438, topY + awningH);
+  for (let i = scallops - 1; i >= 0; i--) {
+    const sx1 = 12 + (i + 1) * segW;
+    const sx0 = 12 + i * segW;
+    ctx.quadraticCurveTo((sx0 + sx1) * 0.5, topY + awningH + 9, sx0, topY + awningH);
+  }
   ctx.closePath();
   ctx.fill();
 
-  // 发光透视纵向网格线
-  ctx.strokeStyle = feverActive ? 'rgba(255, 42, 133, 0.28)' : 'rgba(0, 245, 212, 0.18)';
-  ctx.lineWidth = 1;
-  for (let gx = -180; gx <= 180; gx += 45) {
-    const pNear = projectWorldToScreen(gx, 0, 0.08);
-    const pFar = projectWorldToScreen(gx, 0, 0.98);
-    ctx.beginPath();
-    ctx.moveTo(pFar.x, pFar.y);
-    ctx.lineTo(pNear.x, pNear.y);
-    ctx.stroke();
-  }
-
-  // 发光透视横向网格线（含传送带流光提示）
-  const zSteps = [0.14, 0.28, 0.41, 0.54, 0.67, 0.80, 0.94];
-  zSteps.forEach((zVal) => {
-    const pl = projectWorldToScreen(-185, 0, zVal);
-    const pr = projectWorldToScreen(185, 0, zVal);
-    const isRow = zVal === 0.28 || zVal === 0.54 || zVal === 0.80;
-    ctx.strokeStyle = isRow
-      ? 'rgba(255, 209, 102, 0.30)'
-      : 'rgba(0, 245, 212, 0.13)';
-    ctx.lineWidth = isRow ? 1.5 : 1;
-    if (hasConveyor && isRow) {
-      ctx.setLineDash([10, 6]);
-      ctx.lineDashOffset = -timeSec * 28;
-    } else {
-      ctx.setLineDash([]);
-    }
-    ctx.beginPath();
-    ctx.moveTo(pl.x, pl.y);
-    ctx.lineTo(pr.x, pr.y);
-    ctx.stroke();
-  });
-  ctx.setLineDash([]);
-
-  // 展台左右霓虹护栏灯带
-  ctx.shadowColor = '#00F5D4';
-  ctx.shadowBlur = 10;
-  ctx.strokeStyle = '#00F5D4';
-  ctx.lineWidth = 2.6;
-  ctx.beginPath();
-  ctx.moveTo(nearL.x, nearL.y);
-  ctx.lineTo(farL.x, farL.y);
-  ctx.lineTo(farR.x, farR.y);
-  ctx.lineTo(nearR.x, nearR.y);
-  ctx.stroke();
-  ctx.shadowBlur = 0;
-
-  // 展台后方霓虹招牌拱门 "夜 市 套 圈 王"
-  ctx.fillStyle = 'rgba(18, 14, 44, 0.92)';
-  roundRectPath(ctx, 132, farL.y - 34, 186, 26, 8);
-  ctx.fill();
-  ctx.strokeStyle = '#FF2A85';
+  // 金色流苏滚边
+  ctx.strokeStyle = '#FFD166';
   ctx.lineWidth = 1.6;
   ctx.stroke();
-  ctx.fillStyle = '#FFD166';
-  ctx.font = 'bold 12px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('✦ 国潮赛博夜市 · 套圈擂台 ✦', 225, farL.y - 21);
+
+  // 左右垂挂金色宫灯穗子
+  [24, 426].forEach((tx, idx) => {
+    const tSway = sway * 0.8 + Math.sin(timeSec * 3 + idx) * 1.5;
+    ctx.strokeStyle = '#FFD166';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(tx, topY + awningH + 2);
+    ctx.lineTo(tx + tSway, topY + awningH + 20);
+    ctx.stroke();
+    ctx.fillStyle = '#FF2A85';
+    ctx.beginPath();
+    ctx.arc(tx + tSway * 0.4, topY + awningH + 8, 3, 0, Math.PI * 2);
+    ctx.fill();
+  });
 
   ctx.restore();
+}
+
+/**
+ * 绘制立体三层阶梯式红毯木质套圈摊位 + 左右木护栏 + 红白警戒起投线
+ */
+export function drawPerspectiveStage(ctx, timeSec, { feverActive = false, hasConveyor = false, wind = 0 } = {}) {
+  ctx.save();
+
+  // 0. 摊位前方夜市石板地面与红白警戒「套圈起投线」地贴
+  const frontGroundTop = projectWorldToScreen(0, -16, 0.14).y;
+  const pavementGrad = ctx.createLinearGradient(0, frontGroundTop - 6, 0, 800);
+  pavementGrad.addColorStop(0, '#141126');
+  pavementGrad.addColorStop(0.35, '#0E0C1D');
+  pavementGrad.addColorStop(1, '#070612');
+  ctx.fillStyle = pavementGrad;
+  ctx.fillRect(0, frontGroundTop - 4, 450, 800 - frontGroundTop + 8);
+
+  // 红白斜纹警戒起投线地贴
+  const lineY = 602;
+  const lineH = 13;
+  ctx.save();
+  roundRectPath(ctx, 26, lineY, 398, lineH, 3);
+  ctx.clip();
+  ctx.fillStyle = '#F4ECD8';
+  ctx.fillRect(26, lineY, 398, lineH);
+  ctx.fillStyle = '#C81D35';
+  for (let sx = 10; sx < 440; sx += 26) {
+    ctx.beginPath();
+    ctx.moveTo(sx, lineY + lineH);
+    ctx.lineTo(sx + 13, lineY + lineH);
+    ctx.lineTo(sx + 22, lineY);
+    ctx.lineTo(sx + 9, lineY);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(255, 209, 102, 0.55)';
+  ctx.lineWidth = 1;
+  roundRectPath(ctx, 26, lineY, 398, lineH, 3);
+  ctx.stroke();
+
+  // 起投线中央黑金喷漆提示牌
+  ctx.fillStyle = 'rgba(15, 11, 24, 0.92)';
+  roundRectPath(ctx, 134, lineY - 1, 182, lineH + 2, 4);
+  ctx.fill();
+  ctx.fillStyle = '#FFD166';
+  ctx.font = 'bold 9.5px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('⚠ 套圈起投线 · 请在红线外投掷 ⚠', 225, lineY + lineH * 0.5);
+
+  // 1. 摊位后方实木背板与国潮霓虹灯箱招牌
+  const backBotL = projectWorldToScreen(-188, 36, 0.98);
+  const backBotR = projectWorldToScreen(188, 36, 0.98);
+  const backTopL = projectWorldToScreen(-188, 68, 0.98);
+  const backTopR = projectWorldToScreen(188, 68, 0.98);
+
+  const backWood = ctx.createLinearGradient(0, backTopL.y, 0, backBotL.y);
+  backWood.addColorStop(0, '#4F2817');
+  backWood.addColorStop(1, '#261008');
+  ctx.fillStyle = backWood;
+  ctx.beginPath();
+  ctx.moveTo(backTopL.x, backTopL.y);
+  ctx.lineTo(backTopR.x, backTopR.y);
+  ctx.lineTo(backBotR.x, backBotR.y);
+  ctx.lineTo(backBotL.x, backBotL.y);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#D49B54';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // 背板上方霓虹灯箱牌匾
+  ctx.fillStyle = 'rgba(22, 10, 28, 0.94)';
+  roundRectPath(ctx, 134, backTopL.y - 24, 182, 22, 6);
+  ctx.fill();
+  ctx.strokeStyle = feverActive ? '#00F5D4' : '#FFD166';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = '#FFD166';
+  ctx.font = 'bold 11.5px sans-serif';
+  ctx.fillText('✦ 老街赛博夜市 · 幸运套圈摊 ✦', 225, backTopL.y - 13);
+
+  // 2. 从后往前依次绘制三层实体阶梯（红绒摊布顶面 + 阶梯木质立面 + 黄铜包边条）
+  const tiersReversed = [...BOOTH_STEPS].reverse();
+  const prevHeights = { 3: 18, 2: 0, 1: -18 };
+
+  tiersReversed.forEach((step) => {
+    const hTop = step.height;
+    const hBot = prevHeights[step.tier];
+    const farL = projectWorldToScreen(-185, hTop, step.zEnd);
+    const farR = projectWorldToScreen(185, hTop, step.zEnd);
+    const nearL = projectWorldToScreen(-185, hTop, step.zStart);
+    const nearR = projectWorldToScreen(185, hTop, step.zStart);
+    const riserBotL = projectWorldToScreen(-185, hBot, step.zStart);
+    const riserBotR = projectWorldToScreen(185, hBot, step.zStart);
+
+    // 2a. 红绒摊布水平阶梯台面
+    const clothGrad = ctx.createLinearGradient(0, farL.y, 0, nearL.y);
+    if (feverActive) {
+      clothGrad.addColorStop(0, '#590D2E');
+      clothGrad.addColorStop(0.35, '#9E1946');
+      clothGrad.addColorStop(1, '#7A1134');
+    } else {
+      // 后沿折角暗影 -> 中部暖光红绒 -> 前沿微亮
+      clothGrad.addColorStop(0, '#470A18');
+      clothGrad.addColorStop(0.24, '#7D152B');
+      clothGrad.addColorStop(0.75, '#8E1B33');
+      clothGrad.addColorStop(1, '#6E1124');
+    }
+    ctx.fillStyle = clothGrad;
+    ctx.beginPath();
+    ctx.moveTo(farL.x, farL.y);
+    ctx.lineTo(farR.x, farR.y);
+    ctx.lineTo(nearR.x, nearR.y);
+    ctx.lineTo(nearL.x, nearL.y);
+    ctx.closePath();
+    ctx.fill();
+
+    // 暖黄串灯投射在红绒布上的柔和光斑
+    const warmPool = ctx.createRadialGradient(
+      225,
+      (farL.y + nearL.y) * 0.5,
+      6,
+      225,
+      (farL.y + nearL.y) * 0.5,
+      (nearR.x - nearL.x) * 0.46
+    );
+    warmPool.addColorStop(0, 'rgba(255, 214, 130, 0.13)');
+    warmPool.addColorStop(1, 'rgba(255, 214, 130, 0)');
+    ctx.fillStyle = warmPool;
+    ctx.fill();
+
+    // 细腻绒布经纬暗纹
+    ctx.strokeStyle = 'rgba(255, 220, 190, 0.06)';
+    ctx.lineWidth = 1;
+    for (let gx = -150; gx <= 150; gx += 50) {
+      const p0 = projectWorldToScreen(gx, hTop, step.zEnd);
+      const p1 = projectWorldToScreen(gx, hTop, step.zStart);
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.stroke();
+    }
+
+    // 若本关含移动目标，在阶梯中央绘制嵌入式黄铜导轨滑槽
+    if (hasConveyor) {
+      const trackZ = step.tier === 3 ? 0.78 : step.tier === 2 ? 0.54 : 0.28;
+      const tl = projectWorldToScreen(-156, hTop, trackZ);
+      const tr = projectWorldToScreen(156, hTop, trackZ);
+      ctx.strokeStyle = 'rgba(20, 6, 10, 0.75)';
+      ctx.lineWidth = 4.2 * tl.scale;
+      ctx.beginPath();
+      ctx.moveTo(tl.x, tl.y);
+      ctx.lineTo(tr.x, tr.y);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(233, 196, 106, 0.55)';
+      ctx.lineWidth = 1.4 * tl.scale;
+      ctx.setLineDash([8, 6]);
+      ctx.lineDashOffset = -timeSec * 26;
+      ctx.beginPath();
+      ctx.moveTo(tl.x, tl.y);
+      ctx.lineTo(tr.x, tr.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // 2b. 阶梯前缘垂直木质立面（前挡板 / 台阶踢脚板）
+    const riserGrad = ctx.createLinearGradient(0, nearL.y, 0, riserBotL.y);
+    if (step.tier === 1) {
+      // 最前缘厚实红木挡板
+      riserGrad.addColorStop(0, '#5E301B');
+      riserGrad.addColorStop(0.45, '#3E1D0E');
+      riserGrad.addColorStop(1, '#1F0D06');
+    } else {
+      riserGrad.addColorStop(0, '#3D0916');
+      riserGrad.addColorStop(0.4, '#472114');
+      riserGrad.addColorStop(1, '#1D0A06');
+    }
+    ctx.fillStyle = riserGrad;
+    ctx.beginPath();
+    ctx.moveTo(nearL.x, nearL.y);
+    ctx.lineTo(nearR.x, nearR.y);
+    ctx.lineTo(riserBotR.x, riserBotR.y);
+    ctx.lineTo(riserBotL.x, riserBotL.y);
+    ctx.closePath();
+    ctx.fill();
+
+    // 阶梯前唇鎏金防滑压边条
+    ctx.strokeStyle = step.tier === 1 ? '#FFD166' : 'rgba(233, 196, 106, 0.82)';
+    ctx.lineWidth = step.tier === 1 ? 2.4 : 1.7;
+    ctx.beginPath();
+    ctx.moveTo(nearL.x, nearL.y);
+    ctx.lineTo(nearR.x, nearR.y);
+    ctx.stroke();
+
+    // 最前缘挡板底部国潮赛博霓虹青装饰灯带（兼顾真实木摊与赛博酷炫感）
+    if (step.tier === 1) {
+      ctx.shadowColor = feverActive ? '#FF2A85' : '#00F5D4';
+      ctx.shadowBlur = 8;
+      ctx.strokeStyle = feverActive ? '#FF2A85' : '#00F5D4';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(riserBotL.x + 2, riserBotL.y - 1);
+      ctx.lineTo(riserBotR.x - 2, riserBotR.y - 1);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+  });
+
+  // 3. 左右两侧厚实立体木质侧帮护栏（沿三层阶梯拾级而下）
+  [-1, 1].forEach((side) => {
+    const innerX = side * 185;
+    const outerX = side * 198;
+    const profile = [
+      { z: 0.98, yTop: 50, yBot: 36 },
+      { z: 0.67, yTop: 48, yBot: 18 },
+      { z: 0.41, yTop: 30, yBot: 0 },
+      { z: 0.14, yTop: 12, yBot: -18 }
+    ];
+
+    // 护栏内侧立面阴影墙
+    ctx.fillStyle = '#381B0F';
+    ctx.beginPath();
+    profile.forEach((p, idx) => {
+      const pt = projectWorldToScreen(innerX, p.yTop, p.z);
+      if (idx === 0) ctx.moveTo(pt.x, pt.y);
+      else ctx.lineTo(pt.x, pt.y);
+    });
+    for (let idx = profile.length - 1; idx >= 0; idx--) {
+      const p = profile[idx];
+      const pt = projectWorldToScreen(innerX, p.yBot, p.z);
+      ctx.lineTo(pt.x, pt.y);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    // 护栏顶面斜木扶手
+    const railGrad = ctx.createLinearGradient(0, 270, 0, 585);
+    railGrad.addColorStop(0, '#6E3B22');
+    railGrad.addColorStop(0.5, '#8F5233');
+    railGrad.addColorStop(1, '#5C311B');
+    ctx.fillStyle = railGrad;
+    ctx.beginPath();
+    profile.forEach((p, idx) => {
+      const pt = projectWorldToScreen(innerX, p.yTop, p.z);
+      if (idx === 0) ctx.moveTo(pt.x, pt.y);
+      else ctx.lineTo(pt.x, pt.y);
+    });
+    for (let idx = profile.length - 1; idx >= 0; idx--) {
+      const p = profile[idx];
+      const pt = projectWorldToScreen(outerX, p.yTop, p.z);
+      ctx.lineTo(pt.x, pt.y);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#D49B54';
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+
+    // 侧护栏前端木堵头封口
+    const frontInTop = projectWorldToScreen(innerX, 12, 0.14);
+    const frontOutTop = projectWorldToScreen(outerX, 12, 0.14);
+    const frontOutBot = projectWorldToScreen(outerX, -18, 0.14);
+    const frontInBot = projectWorldToScreen(innerX, -18, 0.14);
+    ctx.fillStyle = '#4A2413';
+    ctx.beginPath();
+    ctx.moveTo(frontInTop.x, frontInTop.y);
+    ctx.lineTo(frontOutTop.x, frontOutTop.y);
+    ctx.lineTo(frontOutBot.x, frontOutBot.y);
+    ctx.lineTo(frontInBot.x, frontInBot.y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#FFD166';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  });
+
+  ctx.restore();
+}
+
+/**
+ * 绘制右下角竹编套圈筐（根据剩余套圈数实时叠放筐内备用圈）
+ */
+export function drawBambooRingBasket(ctx, ringsLeft, skinId, timeSec) {
+  const cx = 390;
+  const cy = 674;
+  const rx = 38;
+  const ry = 15;
+  const spareCount = Math.max(0, ringsLeft - 1);
+  const visibleStack = Math.min(9, spareCount);
+
+  ctx.save();
+
+  // 地面暗影
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 24, rx * 1.06, ry * 0.95, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 竹筐后半口内部深色筐底
+  ctx.fillStyle = '#3B210E';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 筐口后沿编织圈
+  ctx.strokeStyle = '#A86E3B';
+  ctx.lineWidth = 4.5;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx, ry, 0, Math.PI, Math.PI * 2);
+  ctx.stroke();
+
+  // 筐内实时叠放的备用套圈（随 ringsLeft 减少逐个见底）
+  for (let i = 0; i < visibleStack; i++) {
+    const offsetX = ((i % 3) - 1) * 4.2;
+    const offsetY = 6 - i * 2.4;
+    const tilt = ((i % 2 === 0 ? 1 : -1) * 0.14) + (i % 3) * 0.04;
+    drawRingHalf(
+      ctx,
+      {
+        innerRadius: 21,
+        skinId,
+        pitch: 0.05,
+        roll: tilt,
+        spinPhase: i * 0.8,
+        state: 'ready'
+      },
+      'full',
+      timeSec,
+      { x: cx + offsetX, y: cy + offsetY, scale: 0.72 }
+    );
+  }
+
+  // 竹编筐前半外壁（遮挡筐内套圈下半截，形成真实装筐体积）
+  const basketGrad = ctx.createLinearGradient(cx - rx, cy, cx + rx, cy + 28);
+  basketGrad.addColorStop(0, '#8A5426');
+  basketGrad.addColorStop(0.35, '#D49A64');
+  basketGrad.addColorStop(0.7, '#B87B44');
+  basketGrad.addColorStop(1, '#6E3F19');
+  ctx.fillStyle = basketGrad;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI);
+  ctx.lineTo(cx - rx * 0.82, cy + 24);
+  ctx.quadraticCurveTo(cx, cy + 34, cx + rx * 0.82, cy + 24);
+  ctx.closePath();
+  ctx.fill();
+
+  // 竹篾斜向编织纹理线
+  ctx.save();
+  ctx.clip();
+  ctx.strokeStyle = 'rgba(72, 36, 10, 0.42)';
+  ctx.lineWidth = 1.4;
+  for (let wx = cx - 44; wx <= cx + 44; wx += 9) {
+    ctx.beginPath();
+    ctx.moveTo(wx, cy - 2);
+    ctx.lineTo(wx + 14, cy + 32);
+    ctx.moveTo(wx + 14, cy - 2);
+    ctx.lineTo(wx, cy + 32);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // 竹筐前唇加厚编织包边
+  ctx.strokeStyle = '#E8B882';
+  ctx.lineWidth = 4.6;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI);
+  ctx.stroke();
+  ctx.strokeStyle = '#6E3F19';
+  ctx.lineWidth = 1.1;
+  ctx.stroke();
+
+  // 筐身木质小铭牌
+  ctx.fillStyle = 'rgba(26, 14, 8, 0.9)';
+  roundRectPath(ctx, cx - 24, cy + 12, 48, 15, 4);
+  ctx.fill();
+  ctx.strokeStyle = '#E8B882';
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
+  ctx.fillStyle = '#FFD166';
+  ctx.font = 'bold 9.5px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`竹筐 ×${spareCount}`, cx, cy + 19.5);
+
+  ctx.restore();
+}
+
+/**
+ * 绘制第一人称右手握圈、跟手拉动瞄准、向前抖腕出手与从竹筐抽圈上膛动画
+ */
+export function drawFirstPersonHandAndRing(ctx, game, timeSec) {
+  const { state, store } = game;
+  if (state.settlement) return;
+
+  const anim = state.handAnim || { phase: 'ready', timer: 0 };
+  const feverActive = state.feverTimer > 0;
+
+  // 1. 刚出手后的「向前抖腕跟随 (Wrist Flick Follow-Through)」姿态
+  if (anim.phase === 'follow_through') {
+    const p = Math.min(1, anim.timer / 0.24);
+    const flickLift = Math.sin(p * Math.PI * 0.85) * 26;
+    const hx = (anim.releaseX || 225) + (anim.flickDirX || 0) * 18 * p;
+    const hy = (anim.releaseY || 656) - flickLift;
+
+    ctx.save();
+    ctx.translate(hx + 28, hy + 18);
+    ctx.rotate(-0.18 + (anim.flickDirX || 0) * 0.22);
+
+    // 小臂与国潮霓虹护腕
+    const armG = ctx.createLinearGradient(-16, 10, 22, 75);
+    armG.addColorStop(0, '#F0BE9A');
+    armG.addColorStop(1, '#C5875E');
+    ctx.fillStyle = armG;
+    roundRectPath(ctx, -12, 16, 30, 68, 12);
+    ctx.fill();
+
+    // 舒展前甩的手掌与张开的食指/中指/拇指（表现套圈刚从指尖旋出）
+    ctx.fillStyle = '#E6AF88';
+    ctx.beginPath();
+    ctx.ellipse(2, 6, 17, 19, -0.15, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 前伸张开的手指
+    const fingerAngles = [-0.42, -0.16, 0.08, 0.28];
+    fingerAngles.forEach((fa, idx) => {
+      ctx.save();
+      ctx.translate(-6 + idx * 6.5, -8);
+      ctx.rotate(fa);
+      ctx.fillStyle = idx === 0 ? '#F2C3A0' : '#E2A880';
+      roundRectPath(ctx, -4, -22, 8, 24, 4);
+      ctx.fill();
+      ctx.restore();
+    });
+
+    // 护腕袖口
+    ctx.fillStyle = '#1B1638';
+    roundRectPath(ctx, -15, 42, 36, 18, 6);
+    ctx.fill();
+    ctx.strokeStyle = '#00F5D4';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    ctx.restore();
+    return;
+  }
+
+  if (state.ringsLeft <= 0) return;
+
+  // 2. 计算当前手中套圈与右手的实时屏幕坐标及三维倾角
+  let hx = 225 + Math.sin(timeSec * 2.2) * 3.2;
+  let hy = 656 + Math.cos(timeSec * 2.7) * 2.0;
+  let heldPitch = -0.15;
+  let heldRoll = 0.04;
+  let ringScale = 1.0;
+
+  if (anim.phase === 'reload') {
+    // 从右侧竹编套圈筐平滑抽出一枚新圈回到起投位
+    const p = Math.min(1, anim.timer / 0.28);
+    const ease = 1 - Math.pow(1 - p, 3);
+    hx = 382 + (225 - 382) * ease;
+    hy = 670 + (656 - 670) * ease - Math.sin(p * Math.PI) * 18;
+    heldRoll = (1 - ease) * 0.36;
+    heldPitch = -0.10 - 0.05 * ease;
+    ringScale = 0.76 + 0.24 * ease;
+  } else if (state.aiming && state.aimStart && state.aimCurrent) {
+    const pose = game.getAimHandPose();
+    hx = pose.screenX;
+    hy = pose.screenY;
+    heldPitch = pose.pitch;
+    heldRoll = pose.roll;
+  }
+
+  const giant = Boolean(state.activeItemFlags.giant_ring);
+  const innerR = 28 * (giant ? 1.45 : 1);
+  const rx = innerR * ringScale * 1.08;
+  const gripX = hx + rx * 0.78;
+  const gripY = hy + 10;
+
+  // 第 A 层：绘制托在套圈下方的右手手腕、手掌与后三根托指
+  ctx.save();
+  ctx.translate(gripX, gripY);
+  ctx.rotate(heldRoll * 0.65 - 0.12);
+
+  // 小臂延伸至屏幕底边
+  const armGrad = ctx.createLinearGradient(-14, 14, 24, 95);
+  armGrad.addColorStop(0, '#F1C19E');
+  armGrad.addColorStop(0.6, '#DC9D72');
+  armGrad.addColorStop(1, '#B3724A');
+  ctx.fillStyle = armGrad;
+  ctx.beginPath();
+  ctx.moveTo(-10, 14);
+  ctx.lineTo(22, 12);
+  ctx.lineTo(36, 110);
+  ctx.lineTo(-2, 110);
+  ctx.closePath();
+  ctx.fill();
+
+  // 国潮赛博夜市编织护腕
+  ctx.fillStyle = '#1D163B';
+  roundRectPath(ctx, -12, 36, 38, 18, 6);
+  ctx.fill();
+  ctx.strokeStyle = feverActive ? '#FF2A85' : '#FFD166';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  // 掌心与托在环底的弯曲手指（食指、中指、无名指）
+  ctx.fillStyle = '#E0A176';
+  ctx.beginPath();
+  ctx.ellipse(4, 6, 17, 16, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  [-10, -4, 2].forEach((fy, idx) => {
+    ctx.fillStyle = idx === 0 ? '#CE8C61' : '#C27F55';
+    roundRectPath(ctx, -20 + idx * 2, fy - 6, 20, 8.5, 4);
+    ctx.fill();
+  });
+  ctx.restore();
+
+  // 第 B 层：绘制捏在手中的 3D 管体套圈
+  const launchRing = {
+    x: 0,
+    y: 26,
+    z: 0,
+    vx: 0,
+    innerRadius: innerR,
+    skinId: store.profile.equippedSkin,
+    magnetRing: state.activeItemFlags.magnet_ring,
+    feverActive,
+    pitch: heldPitch,
+    roll: heldRoll,
+    spinPhase: 0.35,
+    state: 'ready',
+    trail: []
+  };
+  drawRing25D(ctx, launchRing, timeSec, { x: hx, y: hy, scale: ringScale });
+
+  // 第 C 层：叠画扣在套圈前上缘的大拇指与指甲高光（形成真实前后夹持遮挡！）
+  ctx.save();
+  ctx.translate(gripX, gripY);
+  ctx.rotate(heldRoll * 0.65 - 0.12);
+
+  const thumbGrad = ctx.createLinearGradient(-22, -10, 6, 6);
+  thumbGrad.addColorStop(0, '#FAD1B2');
+  thumbGrad.addColorStop(0.65, '#E9AE85');
+  thumbGrad.addColorStop(1, '#C98960');
+  ctx.fillStyle = thumbGrad;
+  ctx.strokeStyle = 'rgba(130, 72, 40, 0.45)';
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.ellipse(-8, -3, 14, 6.2, -0.28, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // 拇指指甲微光
+  ctx.fillStyle = 'rgba(255, 242, 232, 0.72)';
+  ctx.beginPath();
+  ctx.ellipse(-16.5, -5.2, 3.8, 2.7, -0.28, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // 第 D 层：蓄力时环绕手部套圈的「完美出手」呼吸缩圈判定提示与操作引导
+  if (state.aiming) {
+    const rq = computeReleaseQuality(state.chargeTimer);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 209, 102, 0.50)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.ellipse(hx, hy, 40, 20, heldRoll, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = rq.isPerfect ? '#FFD166' : '#00F5D4';
+    ctx.lineWidth = rq.isPerfect ? 3.2 : 2.0;
+    ctx.beginPath();
+    ctx.ellipse(hx, hy, 40 * rq.ringFactor, 20 * rq.ringFactor, heldRoll, 0, Math.PI * 2);
+    ctx.stroke();
+
+    if (rq.isPerfect) {
+      ctx.fillStyle = 'rgba(15, 11, 24, 0.85)';
+      roundRectPath(ctx, hx - 68, hy + 24, 136, 18, 6);
+      ctx.fill();
+      ctx.fillStyle = '#FFD166';
+      ctx.font = '900 11.5px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('✦ PERFECT 完美甜区! ✦', hx, hy + 33);
+    }
+    ctx.restore();
+  } else if (state.throwsCount === 0 && anim.phase === 'ready') {
+    ctx.save();
+    ctx.fillStyle = 'rgba(15, 11, 24, 0.82)';
+    roundRectPath(ctx, 44, 619, 304, 18, 6);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 236, 190, 0.94)';
+    ctx.font = 'bold 10.5px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('👆 按住套圈向前快甩出手，或拖拽瞄准松手投掷', 196, 628);
+    ctx.restore();
+  }
 }
 
 export class CanvasUIRenderer {
@@ -294,26 +914,50 @@ export class CanvasUIRenderer {
   renderHomeScene(ctx, game, timeSec) {
     const { store, audio, effects, viewport } = game;
     drawNightMarketBackground(ctx, timeSec, effects, false);
+    drawMarketCanopyAndLights(ctx, timeSec, { wind: 0.25, topY: viewport.safeArea.top + 132 });
     drawPerspectiveStage(ctx, timeSec, { feverActive: false, hasConveyor: true });
 
-    // 首页展台动态陈列三尊招牌大奖与环绕飞行套圈
+    // 首页三层阶梯摊位实景陈列：招财猫已套中演示 3D 前后遮挡，小黄鸭/奖杯/神龙稳立红毯
     const demoTargets = [
-      { prizeId: 'lucky_cat', x: -95, z: 0.48, bodyRadius: 20, height: 40, rarity: 'rare', baseScore: 180, pedestalHeight: 10, pedestalMultiplier: 1 },
-      { prizeId: 'cyber_dragon', x: 0, z: 0.68, bodyRadius: 26, height: 62, rarity: 'mythic', isBoss: true, baseScore: 850, pedestalHeight: 24, pedestalMultiplier: 2 },
-      { prizeId: 'golden_trophy', x: 95, z: 0.48, bodyRadius: 22, height: 50, rarity: 'legendary', baseScore: 460, pedestalHeight: 14, pedestalMultiplier: 2 }
+      { prizeId: 'rubber_duck', x: -72, z: 0.27, bodyRadius: 18, height: 34, rarity: 'common', baseScore: 100, pedestalHeight: 0, pedestalMultiplier: 1 },
+      { prizeId: 'neon_cola', x: 74, z: 0.27, bodyRadius: 15, height: 38, rarity: 'common', baseScore: 120, pedestalHeight: 0, pedestalMultiplier: 1 },
+      { prizeId: 'lucky_cat', x: -96, z: 0.50, bodyRadius: 20, height: 40, rarity: 'rare', baseScore: 180, pedestalHeight: 8, pedestalMultiplier: 1 },
+      { prizeId: 'cyber_dragon', x: 0, z: 0.76, bodyRadius: 26, height: 62, rarity: 'mythic', isBoss: true, baseScore: 850, pedestalHeight: 18, pedestalMultiplier: 2 },
+      { prizeId: 'golden_trophy', x: 96, z: 0.50, bodyRadius: 22, height: 50, rarity: 'legendary', baseScore: 460, pedestalHeight: 12, pedestalMultiplier: 2 }
     ];
+
+    const wrappedDemoRing = {
+      x: -96,
+      y: getBoothSurfaceHeight(0.50) + 9.5,
+      z: 0.50,
+      innerRadius: 28,
+      skinId: 'classic_gold',
+      pitch: 0.04,
+      roll: -0.06,
+      spinPhase: 0.8,
+      state: 'resting_caught'
+    };
+
     for (const dt of demoTargets.sort((a, b) => b.z - a.z)) {
-      drawStageTarget(ctx, dt, timeSec);
+      const ringsOnThis = dt.prizeId === 'lucky_cat' ? [wrappedDemoRing] : [];
+      drawStageTarget(ctx, dt, timeSec, ringsOnThis);
     }
 
-    // 环绕展示流光套圈
+    // 空中抛物线飞旋演示套圈
+    const arcPhase = (timeSec * 0.78) % 1;
+    const demoZ = 0.12 + arcPhase * 0.42;
+    const demoX = 96 * arcPhase;
+    const demoY = 28 + Math.sin(arcPhase * Math.PI) * 68;
     const demoRing = {
-      x: Math.sin(timeSec * 2.1) * 95,
-      y: 34 + Math.abs(Math.cos(timeSec * 2.1)) * 28,
-      z: 0.34 + 0.18 * Math.sin(timeSec * 1.4),
-      vx: Math.cos(timeSec * 2.1) * 120,
+      x: demoX,
+      y: demoY,
+      z: demoZ,
+      vx: 75,
       innerRadius: 28,
       skinId: store.profile.equippedSkin,
+      pitch: -0.24 + arcPhase * 0.42,
+      roll: 0.12,
+      spinPhase: timeSec * 12,
       state: 'flying',
       trail: []
     };
@@ -322,12 +966,12 @@ export class CanvasUIRenderer {
     this.drawTopStatusPills(ctx, store, audio, viewport.safeArea.top, false);
 
     // 主标题区
-    const titleY = viewport.safeArea.top + 88;
+    const titleY = viewport.safeArea.top + 82;
     ctx.save();
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#00F5D4';
-    ctx.font = 'bold 12px sans-serif';
-    ctx.fillText('CYBER NIGHT MARKET · 2.5D ARCADE', 225, titleY - 28);
+    ctx.fillStyle = '#FFD166';
+    ctx.font = 'bold 11.5px sans-serif';
+    ctx.fillText('AUTHENTIC NIGHT MARKET · 3D PHYSICS ARCADE', 225, titleY - 28);
 
     ctx.shadowColor = '#FF2A85';
     ctx.shadowBlur = 22;
@@ -337,13 +981,13 @@ export class CanvasUIRenderer {
     titleGrad.addColorStop(0.75, '#FFD166');
     titleGrad.addColorStop(1, '#FF2A85');
     ctx.fillStyle = titleGrad;
-    ctx.font = '900 42px sans-serif';
-    ctx.fillText('霓虹套圈王', 225, titleY + 10);
+    ctx.font = '900 41px sans-serif';
+    ctx.fillText('霓虹套圈王', 225, titleY + 8);
     ctx.shadowBlur = 0;
 
-    ctx.fillStyle = 'rgba(235, 240, 255, 0.85)';
-    ctx.font = '13px sans-serif';
-    ctx.fillText('10 大机关闯关 · 空心绝杀 · 狂热双倍 · 多维争霸榜', 225, titleY + 42);
+    ctx.fillStyle = 'rgba(242, 238, 255, 0.88)';
+    ctx.font = '12.5px sans-serif';
+    ctx.fillText('真实阶梯红毯摊 · 抖腕甩圈 · 挂脖落套 · 多维争霸榜', 225, titleY + 37);
     ctx.restore();
 
     // 底部玻璃拟态操作面板
@@ -497,60 +1141,99 @@ export class CanvasUIRenderer {
   }
 
   renderPlayingScene(ctx, game, timeSec) {
-    const { state, store, audio, effects, viewport } = game;
+    const { state, store, effects, viewport } = game;
     const feverActive = state.feverTimer > 0;
     const hasConveyor = state.env.targets.some((t) => t.moveAmp > 0);
 
     drawNightMarketBackground(ctx, timeSec, effects, feverActive);
-    drawPerspectiveStage(ctx, timeSec, { feverActive, hasConveyor });
+    drawMarketCanopyAndLights(ctx, timeSec, {
+      wind: state.env.wind,
+      topY: viewport.safeArea.top + 82
+    });
+    drawPerspectiveStage(ctx, timeSec, { feverActive, hasConveyor, wind: state.env.wind });
     effects.renderWindStreaks(ctx, state.env.wind);
 
-    // 1. 瞄准抛物线预览光点与地面落点光环（在奖品之前绘制地面光环更真实）
+    // 1. 瞄准抛物线预览光点与阶梯台面/底座落点光环（从当前手部持圈位置自然射出）
     let preview = null;
     if (state.aiming && state.aimParams && state.aimParams.valid) {
       const rq = computeReleaseQuality(state.chargeTimer);
+      const handPose = game.getAimHandPose();
       preview = simulateTrajectory({
         aimX: state.aimParams.aimX,
         aimZ: state.aimParams.aimZ,
+        startX: handPose.worldX,
+        startY: handPose.worldY,
         wind: state.env.wind,
         isPerfect: rq.isPerfect,
         giantRing: state.activeItemFlags.giant_ring,
         magnetRing: state.activeItemFlags.magnet_ring,
         laserSight: state.activeItemFlags.laser_sight,
         feverActive,
-        skinId: store.profile.equippedSkin
+        skinId: store.profile.equippedSkin,
+        targets: state.env.targets
       });
 
       const fullLock = Boolean(state.activeItemFlags.laser_sight || feverActive);
       const land = preview.landingScreen;
       const ringRadiusPx = (28 * (state.activeItemFlags.giant_ring ? 1.45 : 1)) * land.scale * 1.08;
 
-      // 地面落点光环
+      // 贴合阶梯红毯或高台底座顶面的落点瞄准光环
       ctx.save();
-      ctx.strokeStyle = rq.isPerfect ? '#FFD166' : (fullLock ? '#00F5D4' : '#FF2A85');
-      ctx.lineWidth = fullLock ? 2.8 : 2.0;
+      ctx.strokeStyle = rq.isPerfect ? '#FFD166' : (fullLock ? '#00F5D4' : '#FFE599');
+      ctx.lineWidth = fullLock ? 2.6 : 1.9;
+      ctx.setLineDash([7, 4]);
       ctx.beginPath();
-      ctx.ellipse(land.x, land.y, ringRadiusPx, ringRadiusPx * 0.44, 0, 0, Math.PI * 2);
+      ctx.ellipse(land.x, land.y, ringRadiusPx, ringRadiusPx * 0.42, 0, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.setLineDash([]);
 
-      ctx.fillStyle = rq.isPerfect ? 'rgba(255,209,102,0.18)' : 'rgba(0,245,212,0.14)';
+      ctx.fillStyle = rq.isPerfect ? 'rgba(255,209,102,0.20)' : 'rgba(0,245,212,0.14)';
       ctx.fill();
       ctx.restore();
     }
 
-    // 2. 按纵深 z 从远到近排序绘制所有奖品与飞行套圈
+    // 2. 建立「套圈-奖品」三维穿套归属映射（实现后半环在奖品后、前半环在奖品前的真实闭环遮挡）
+    const overlappingMap = new Map();
+    const standaloneRings = [];
+
+    for (const r of state.activeRings) {
+      let hostTarget = null;
+      if (r.caughtTarget && !r.caughtTarget.captured) {
+        hostTarget = r.caughtTarget;
+      } else if (r.state === 'flying') {
+        for (const t of state.env.targets) {
+          if (t.captured) continue;
+          const baseY = getTargetBaseY(t);
+          const topY = baseY + (t.height || 38) + 10;
+          const dist = Math.hypot(r.x - t.x, (r.z - t.z) * STAGE_BOUNDS.zWorldSpan);
+          if (dist <= r.innerRadius + (t.bodyRadius || 18) * 0.72 && r.y >= baseY - 6 && r.y <= topY) {
+            hostTarget = t;
+            break;
+          }
+        }
+      }
+
+      if (hostTarget) {
+        if (!overlappingMap.has(hostTarget)) overlappingMap.set(hostTarget, []);
+        overlappingMap.get(hostTarget).push(r);
+      } else {
+        standaloneRings.push(r);
+      }
+    }
+
+    // 按纵深 z 从远到近排序绘制所有奖品（含穿套中的前后半环）与独立飞行/弹跳套圈
     const renderQueue = [];
     for (const t of state.env.targets) {
-      renderQueue.push({ kind: 'target', z: t.z, obj: t });
+      renderQueue.push({ kind: 'target', z: t.z, obj: t, rings: overlappingMap.get(t) || [] });
     }
-    for (const r of state.activeRings) {
+    for (const r of standaloneRings) {
       renderQueue.push({ kind: 'ring', z: r.z, obj: r });
     }
     renderQueue.sort((a, b) => b.z - a.z);
 
     for (const item of renderQueue) {
       if (item.kind === 'target') {
-        drawStageTarget(ctx, item.obj, timeSec);
+        drawStageTarget(ctx, item.obj, timeSec, item.rings);
       } else {
         drawRing25D(ctx, item.obj, timeSec);
       }
@@ -559,70 +1242,23 @@ export class CanvasUIRenderer {
     // 3. 抛物线空中流光轨迹点
     if (preview) {
       const fullLock = Boolean(state.activeItemFlags.laser_sight || feverActive);
-      const visibleCount = fullLock ? preview.points.length : Math.ceil(preview.points.length * 0.72);
+      const visibleCount = fullLock ? preview.points.length : Math.ceil(preview.points.length * 0.75);
       ctx.save();
       for (let i = 1; i < visibleCount; i++) {
         const pt = preview.points[i];
         const alpha = fullLock ? 0.85 : (1 - i / (visibleCount + 2)) * 0.82;
         ctx.globalAlpha = alpha;
-        ctx.fillStyle = fullLock ? '#00F5D4' : '#FFD166';
+        ctx.fillStyle = fullLock ? '#00F5D4' : '#FFE599';
         ctx.beginPath();
-        ctx.arc(pt.screen.x, pt.screen.y, Math.max(2.2, 4.8 * pt.screen.scale), 0, Math.PI * 2);
+        ctx.arc(pt.screen.x, pt.screen.y, Math.max(2.0, 4.4 * pt.screen.scale), 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
     }
 
-    // 4. 发射台待发套圈与「完美出手」呼吸缩圈判定环
-    if (state.ringsLeft > 0 && !state.settlement) {
-      const launchRing = {
-        x: 0,
-        y: 18,
-        z: 0,
-        vx: 0,
-        innerRadius: 28 * (state.activeItemFlags.giant_ring ? 1.45 : 1),
-        skinId: store.profile.equippedSkin,
-        magnetRing: state.activeItemFlags.magnet_ring,
-        feverActive,
-        state: 'ready',
-        trail: []
-      };
-      drawRing25D(ctx, launchRing, timeSec);
-
-      const padProj = projectWorldToScreen(0, 18, 0);
-      if (state.aiming) {
-        const rq = computeReleaseQuality(state.chargeTimer);
-        ctx.save();
-        // 基准甜区金环
-        ctx.strokeStyle = 'rgba(255, 209, 102, 0.55)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(padProj.x, padProj.y, 38, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // 动态呼吸收缩环
-        ctx.strokeStyle = rq.isPerfect ? '#FFD166' : '#00F5D4';
-        ctx.lineWidth = rq.isPerfect ? 3.5 : 2.2;
-        ctx.beginPath();
-        ctx.arc(padProj.x, padProj.y, 38 * rq.ringFactor, 0, Math.PI * 2);
-        ctx.stroke();
-
-        if (rq.isPerfect) {
-          ctx.fillStyle = '#FFD166';
-          ctx.font = '900 13px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText('✦ PERFECT 完美甜区! ✦', padProj.x, padProj.y - 50);
-        }
-        ctx.restore();
-      } else if (state.throwsCount === 0) {
-        ctx.save();
-        ctx.fillStyle = 'rgba(235, 240, 255, 0.85)';
-        ctx.font = 'bold 12px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('👆 按住套圈向上推射或向下拉弓瞄准 · 缩圈重合松手触发 PERFECT', 225, 704);
-        ctx.restore();
-      }
-    }
+    // 4. 起投线右下角竹编套圈筐 + 第一人称右手握圈/跟手蓄力/抖腕出手/抽圈上膛
+    drawBambooRingBasket(ctx, state.ringsLeft, store.profile.equippedSkin, timeSec);
+    drawFirstPersonHandAndRing(ctx, game, timeSec);
 
     // 5. 局内顶部 HUD 信息栏
     this.renderGameplayHUD(ctx, game, timeSec);

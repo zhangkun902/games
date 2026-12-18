@@ -305,12 +305,12 @@ export class EffectsManager {
       ctx.restore();
     }
 
-    // 5. Toast 徽章通知（单条紧凑轮播）
+    // 5. Toast 徽章通知（置于串灯与摊位牌匾之间的夜空区，不遮挡雨棚与HUD）
     if (this.toasts.length > 0) {
       const t = this.toasts[0];
       const p = t.elapsed / t.duration;
       const alpha = p < 0.12 ? p / 0.12 : p > 0.84 ? (1 - p) / 0.16 : 1;
-      const ty = 92;
+      const ty = 158;
       ctx.save();
       ctx.globalAlpha = Math.max(0, alpha);
       ctx.fillStyle = 'rgba(16, 14, 42, 0.92)';

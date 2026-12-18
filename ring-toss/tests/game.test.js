@@ -6,9 +6,12 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 import {
+  getBoothSurfaceHeight,
+  isRingPendingCatch,
   projectWorldToScreen,
   computeReleaseQuality,
   screenAimToLaunchParams,
+  computeFlickLaunchParams,
   createRingFlight,
   simulateTrajectory,
   stepRingFlight,
@@ -162,26 +165,103 @@ test('10 Campaign levels, 13 prizes, 5 skins, 8 achievements, and Boss shield me
   game.state.env.wind = 0;
   game.state.env.windRange = [0, 0];
 
-  // First hit breaks shield
+  // First hit breaks shield and bounces off dome
   const r1 = game.tossAtWorld(trophy.x, trophy.z, { perfect: true });
   while (r1.state === 'flying') {
     game.update(0.02);
   }
   assert.equal(trophy.shieldHp, 0);
   assert.equal(trophy.captured, false);
+  assert.equal(r1.state, 'bouncing', 'ring should physically bounce off the shattered shield dome');
 
-  // Second hit captures golden trophy
+  // Second hit slides down over the trophy and settles on base before finalizing capture
   const r2 = game.tossAtWorld(trophy.x, trophy.z, { perfect: true });
   while (r2.state === 'flying') {
+    game.update(0.02);
+  }
+  assert.equal(r2.state, 'sliding_down', 'swished ring should enter sliding_down state over the prize');
+  assert.equal(trophy.captured, false, 'prize should stay visible while ring slides down');
+
+  while (isRingPendingCatch(r2)) {
     game.update(0.02);
   }
   assert.equal(trophy.captured, true);
   assert.ok(game.state.score > 500);
 
-  //Endless wave 5 spawns Boss wave
+  // Endless wave 5 spawns Boss wave
   const wave5 = generateEndlessWave(5);
   assert.equal(wave5.isBossWave, true);
   assert.ok(wave5.targets.some((t) => t.prizeId === 'cyber_dragon'));
+});
+
+test('3D stepped booth, neck-hang suspense, multi-bounce table slide, Flick gesture, and last-ring settlement guard', () => {
+  // 1. Stepped 3-tier heights
+  assert.equal(getBoothSurfaceHeight(0.28), 0);
+  assert.equal(getBoothSurfaceHeight(0.54), 18);
+  assert.equal(getBoothSurfaceHeight(0.78), 36);
+
+  // 2. Fast upward Flick gesture recognition
+  const flick = computeFlickLaunchParams(
+    [
+      { x: 225, y: 675, t: 100 },
+      { x: 238, y: 632, t: 140 },
+      { x: 252, y: 575, t: 180 }
+    ],
+    { x: 225, y: 675 },
+    { x: 252, y: 575 }
+  );
+  assert.ok(flick && flick.valid);
+  assert.equal(flick.mode, 'flick');
+  assert.ok(flick.power > 0.35);
+  assert.ok(flick.aimX > 0);
+
+  // 3. Last-ring neck_hang -> sliding_down -> resting_caught must NOT prematurely open settlement modal
+  const adapter = createMemoryAdapter();
+  const game = new NeonRingTossGame(adapter);
+  game.startCampaignLevel(1);
+  game.state.ringsLeft = 1;
+  const duck = game.state.env.targets[0];
+
+  // Aim slightly off-center to trigger Edge Catch (neck_hang) + hand follow-through
+  const edgeRing = game.tossAtWorld(duck.x + 12, duck.z, { perfect: false });
+  assert.equal(game.state.ringsLeft, 0);
+  assert.equal(game.state.handAnim.phase, 'follow_through');
+
+  while (edgeRing.state === 'flying') {
+    game.update(0.02);
+  }
+  assert.equal(edgeRing.state, 'neck_hang');
+  assert.ok(Math.abs(duck.hitTiltVel) > 0 || Math.abs(duck.hitTilt) > 0, 'target should physically wobble when hit');
+  assert.equal(game.state.settlement, null, 'settlement modal must NOT trigger while last ring hangs on neck');
+
+  // Advance into sliding_down, still no premature settlement
+  while (edgeRing.state === 'neck_hang') {
+    game.update(0.02);
+  }
+  assert.equal(edgeRing.state, 'sliding_down');
+  assert.equal(game.state.settlement, null, 'settlement modal must wait until sliding & base rest complete');
+
+  // Finish resting_caught -> score awarded
+  while (isRingPendingCatch(edgeRing)) {
+    game.update(0.02);
+  }
+  assert.equal(duck.captured, true);
+  assert.ok(game.state.score >= 100);
+
+  // 4. Missed throw performs multi-bounce decay on wooden booth step and slides to resting_miss
+  const game2 = new NeonRingTossGame(createMemoryAdapter());
+  game2.startCampaignLevel(1);
+  // Aim into empty space between targets on Tier 2
+  const missRing = game2.tossAtWorld(0, 0.54, { perfect: false });
+  while (missRing.state === 'flying') {
+    game2.update(0.02);
+  }
+  assert.equal(missRing.state, 'bouncing');
+  while (missRing.state === 'bouncing') {
+    game2.update(0.02);
+  }
+  assert.ok(missRing.bounceCount >= 2, 'missed ring should bounce multiple times on the wooden booth');
+  assert.equal(missRing.state, 'resting_miss');
 });
 
 test('Leaderboard sorting, rank promotion tracking, nickname persistence, and level unlock', () => {

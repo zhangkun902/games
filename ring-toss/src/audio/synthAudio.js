@@ -87,12 +87,55 @@ export class SynthAudioEngine {
     });
   }
 
-  playToss(isPerfect = false) {
-    this.playTone({ freq: 210, endFreq: 620, type: 'sine', duration: 0.19, gain: 0.11 });
+  playToss(isPerfect = false, isFlick = false) {
+    // 抖腕破空呼啸 + 竹藤离手轻响
+    this.playTone({
+      freq: isFlick ? 250 : 210,
+      endFreq: isFlick ? 720 : 620,
+      type: 'sine',
+      duration: 0.17,
+      gain: 0.11
+    });
+    this.playTone({ freq: 520, endFreq: 280, type: 'triangle', duration: 0.045, gain: 0.06 });
     if (isPerfect) {
       this.playTone({ freq: 880, endFreq: 1320, type: 'triangle', duration: 0.18, gain: 0.11, delay: 0.04 });
       this.playTone({ freq: 1320, endFreq: 1760, type: 'sine', duration: 0.22, gain: 0.09, delay: 0.10 });
     }
+  }
+
+  playTableBounce(intensity = 0.8) {
+    const amp = Math.max(0.15, Math.min(1, intensity));
+    // 木台低频闷响 + 竹藤圈清脆拍击声
+    this.playTone({ freq: 175, endFreq: 62, type: 'triangle', duration: 0.075, gain: 0.11 * amp });
+    this.playTone({ freq: 1120, endFreq: 420, type: 'triangle', duration: 0.038, gain: 0.065 * amp, delay: 0.005 });
+  }
+
+  playTableSettle() {
+    // 套圈平躺落定时的细密竹圈滚颤连响
+    [0, 0.055, 0.10, 0.135].forEach((d, idx) => {
+      const decay = 1 - idx * 0.22;
+      this.playTone({
+        freq: 760 + idx * 70,
+        endFreq: 340,
+        type: 'triangle',
+        duration: 0.03,
+        gain: 0.042 * decay,
+        delay: d
+      });
+    });
+  }
+
+  playNeckHang() {
+    // 套圈挂住奖品脖颈摇晃的清脆双连磕碰声
+    this.playTone({ freq: 980, endFreq: 480, type: 'triangle', duration: 0.05, gain: 0.085 });
+    this.playTone({ freq: 840, endFreq: 430, type: 'triangle', duration: 0.05, gain: 0.065, delay: 0.09 });
+    this.playTone({ freq: 760, endFreq: 390, type: 'triangle', duration: 0.045, gain: 0.05, delay: 0.19 });
+  }
+
+  playSlideSettle() {
+    // 套圈顺滑套到底座时的扎实落底木击声
+    this.playTone({ freq: 240, endFreq: 95, type: 'triangle', duration: 0.08, gain: 0.095 });
+    this.playTone({ freq: 920, endFreq: 540, type: 'sine', duration: 0.05, gain: 0.075, delay: 0.01 });
   }
 
   playSwish(combo = 1) {

@@ -245,6 +245,9 @@ export function instantiateTarget(spec, idx = 0) {
     ghostOffset: spec.ghostOffset || 0,
     ghostSolid: true,
     phase: idx * 0.7,
+    hitTilt: 0,
+    hitTiltVel: 0,
+    pendingCatch: false,
     captured: false,
     captureAnim: 0
   };
@@ -380,8 +383,19 @@ export function updateStageEnvironment(env, dt) {
     env.wind = 0;
   }
 
-  // 更新每个展台目标位置与虚实状态
+  // 更新每个展台目标位置、虚实状态与受击阻尼摇晃回正
   for (const t of env.targets) {
+    if (t.hitTilt !== 0 || t.hitTiltVel !== 0) {
+      const springK = 155;
+      const damping = 8.2;
+      t.hitTiltVel += (-springK * t.hitTilt - damping * t.hitTiltVel) * dt;
+      t.hitTilt = Math.max(-0.48, Math.min(0.48, t.hitTilt + t.hitTiltVel * dt));
+      if (Math.abs(t.hitTilt) < 0.002 && Math.abs(t.hitTiltVel) < 0.01) {
+        t.hitTilt = 0;
+        t.hitTiltVel = 0;
+      }
+    }
+
     if (t.captured) {
       t.captureAnim = Math.min(1, (t.captureAnim || 0) + dt * 2.6);
       continue;

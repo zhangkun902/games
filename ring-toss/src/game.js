@@ -1,8 +1,12 @@
 import { SynthAudioEngine } from './audio/synthAudio.js';
 import {
+  getBoothSurfaceHeight,
+  getTargetBaseY,
+  isRingPendingCatch,
   projectWorldToScreen,
   computeReleaseQuality,
   screenAimToLaunchParams,
+  computeFlickLaunchParams,
   createRingFlight,
   stepRingFlight,
   evaluateRingLanding,
@@ -63,6 +67,14 @@ export class NeonRingTossGame {
       aimStart: null,
       aimCurrent: null,
       aimParams: null,
+      pointerHistory: [],
+      handAnim: {
+        phase: 'ready', // 'ready' | 'follow_through' | 'reload'
+        timer: 0,
+        releaseX: 225,
+        releaseY: 656,
+        flickDirX: 0
+      },
       chargeTimer: 0,
       activeItemFlags: {
         giant_ring: false,
@@ -117,6 +129,7 @@ export class NeonRingTossGame {
 
   startCampaignLevel(levelId) {
     const lvl = getLevelById(levelId);
+    this.ui.clearRegions();
     this.scene = 'playing';
     this.state = {
       ...this.createEmptyPlayState(),
@@ -138,6 +151,7 @@ export class NeonRingTossGame {
 
   startEndlessMode() {
     const wave1 = generateEndlessWave(1);
+    this.ui.clearRegions();
     this.scene = 'playing';
     this.state = {
       ...this.createEmptyPlayState(),
@@ -157,6 +171,62 @@ export class NeonRingTossGame {
     this.effects.pushToast('♾️ 无尽街机挑战开启', '清空奖品晋级下一波 · 每3连击奖+1圈!', '#FF2A85');
   }
 
+  recordPointerSample(pt) {
+    const rawNow = typeof this.adapter.now === 'function' ? this.adapter.now() : 0;
+    const nowMs = rawNow > 0 ? rawNow : this.timeSec * 1000;
+    this.state.pointerHistory.push({ x: pt.x, y: pt.y, t: nowMs });
+    const cutoff = nowMs - 140;
+    while (this.state.pointerHistory.length > 2 && this.state.pointerHistory[0].t < cutoff) {
+      this.state.pointerHistory.shift();
+    }
+  }
+
+  /**
+   * 计算瞄准期间第一人称右手与持圈的跟手坐标及三维倾角
+   */
+  getAimHandPose() {
+    if (!this.state.aiming || !this.state.aimStart || !this.state.aimCurrent) {
+      return {
+        screenX: 225,
+        screenY: 656,
+        worldX: 0,
+        worldY: 26,
+        pitch: -0.15,
+        roll: 0.04
+      };
+    }
+
+    const dx = this.state.aimCurrent.x - this.state.aimStart.x;
+    const dy = this.state.aimCurrent.y - this.state.aimStart.y;
+    const power = this.state.aimParams && this.state.aimParams.valid ? this.state.aimParams.power : 0;
+
+    let offsetX;
+    let offsetY;
+    let roll;
+    let pitch;
+
+    if (dy <= 0) {
+      // 向上推射 / 快甩跟手前移
+      offsetX = Math.max(-102, Math.min(102, dx * 0.52));
+      offsetY = Math.max(-44, Math.min(10, dy * 0.25));
+      roll = Math.max(-0.26, Math.min(0.26, dx * 0.0024));
+      pitch = -0.18 - power * 0.22;
+    } else {
+      // 向下拉弓蓄力后撤
+      offsetX = Math.max(-92, Math.min(92, dx * 0.44));
+      offsetY = Math.max(0, Math.min(34, dy * 0.28));
+      roll = Math.max(-0.26, Math.min(0.26, -dx * 0.0024));
+      pitch = -0.20 - power * 0.24;
+    }
+
+    const screenX = 225 + offsetX;
+    const screenY = 656 + offsetY;
+    const worldX = (screenX - 225) / 1.08;
+    const worldY = Math.max(10, (678 - screenY) / 0.92);
+
+    return { screenX, screenY, worldX, worldY, pitch, roll };
+  }
+
   handlePointerDown(pt) {
     this.audio.unlock();
     const hit = this.ui.findRegionAt(pt.x, pt.y);
@@ -170,6 +240,10 @@ export class NeonRingTossGame {
       this.state.aimStart = pt;
       this.state.aimCurrent = pt;
       this.state.chargeTimer = 0;
+      this.state.pointerHistory = [];
+      this.recordPointerSample(pt);
+      this.state.handAnim.phase = 'ready';
+      this.state.handAnim.timer = 0;
       this.state.aimParams = screenAimToLaunchParams(pt, pt);
     }
   }
@@ -177,16 +251,26 @@ export class NeonRingTossGame {
   handlePointerMove(pt) {
     if (this.scene === 'playing' && this.state.aiming) {
       this.state.aimCurrent = pt;
-      this.state.aimParams = screenAimToLaunchParams(this.state.aimStart, pt);
+      this.recordPointerSample(pt);
+      const flickPreview = computeFlickLaunchParams(this.state.pointerHistory, this.state.aimStart, pt);
+      this.state.aimParams = flickPreview || screenAimToLaunchParams(this.state.aimStart, pt);
     }
   }
 
   handlePointerUp(pt) {
     if (this.scene !== 'playing' || !this.state.aiming) return;
-    const params = screenAimToLaunchParams(this.state.aimStart, pt);
+    this.state.aimCurrent = pt;
+    this.recordPointerSample(pt);
+
+    // 优先检测是否触发了拟真「向前快甩 (Flick)」手势，否则回退为拖拽/拉弓瞄准参数
+    const flickParams = computeFlickLaunchParams(this.state.pointerHistory, this.state.aimStart, pt);
+    const params = flickParams || screenAimToLaunchParams(this.state.aimStart, pt);
+    const releasePose = this.getAimHandPose();
+
     this.state.aiming = false;
+    this.state.pointerHistory = [];
     if (params.valid && this.state.ringsLeft > 0 && !this.state.settlement) {
-      this.launchRingWithParams(params);
+      this.launchRingWithParams(params, null, releasePose);
     }
   }
 
@@ -339,10 +423,17 @@ export class NeonRingTossGame {
     }
   }
 
-  launchRingWithParams(aimParams, forcePerfect = null) {
+  launchRingWithParams(aimParams, forcePerfect = null, releasePose = null) {
     const rq = computeReleaseQuality(this.state.chargeTimer);
+    const isFlick = aimParams.mode === 'flick';
     const isPerfect = forcePerfect !== null ? Boolean(forcePerfect) : rq.isPerfect;
     const feverActive = this.state.feverTimer > 0;
+    const pose = releasePose || {
+      screenX: 225,
+      screenY: 656,
+      worldX: 0,
+      worldY: 26
+    };
 
     // 扣除已激活的主动道具库存
     const flags = { ...this.state.activeItemFlags };
@@ -357,24 +448,36 @@ export class NeonRingTossGame {
     const ring = createRingFlight({
       aimX: aimParams.aimX,
       aimZ: aimParams.aimZ,
+      startX: pose.worldX,
+      startY: pose.worldY,
       wind: this.state.env.wind,
       isPerfect,
       giantRing: flags.giant_ring,
       magnetRing: flags.magnet_ring,
       laserSight: flags.laser_sight,
       feverActive,
-      skinId: this.store.profile.equippedSkin
+      skinId: this.store.profile.equippedSkin,
+      targets: this.state.env.targets
     });
 
     this.state.ringsLeft = Math.max(0, this.state.ringsLeft - 1);
     this.state.throwsCount += 1;
     this.state.activeRings.push(ring);
-    this.audio.playToss(isPerfect);
+
+    // 触发第一人称抖腕前甩跟随动画 -> 随后从竹筐抽圈上膛
+    this.state.handAnim = {
+      phase: 'follow_through',
+      timer: 0,
+      releaseX: pose.screenX,
+      releaseY: pose.screenY,
+      flickDirX: Math.max(-1, Math.min(1, (aimParams.aimX - pose.worldX) / 145))
+    };
+
+    this.audio.playToss(isPerfect, isFlick);
 
     if (isPerfect) {
-      const pad = projectWorldToScreen(0, 26, 0);
-      this.effects.spawnSparks(pad.x, pad.y, '#FFD166', 14);
-      this.effects.spawnFloatingText(pad.x, pad.y - 72, 'PERFECT! ×1.25', {
+      this.effects.spawnSparks(pose.screenX, pose.screenY - 8, '#FFD166', 14);
+      this.effects.spawnFloatingText(pose.screenX, pose.screenY - 56, 'PERFECT! ×1.25', {
         color: '#FFD166',
         size: 15
       });
@@ -383,11 +486,11 @@ export class NeonRingTossGame {
   }
 
   /**
-   * 便捷精确投掷接口（同时方便自动化实机测试直接验证空心命中/道具效果）
+   * 便捷精确投掷接口（同时方便自动化实机测试直接验证空心套入/道具效果）
    */
   tossAtWorld(aimX, aimZ, { perfect = true } = {}) {
     if (this.scene !== 'playing' || this.state.ringsLeft <= 0 || this.state.settlement) return null;
-    return this.launchRingWithParams({ valid: true, aimX, aimZ, power: 0.6 }, perfect);
+    return this.launchRingWithParams({ valid: true, aimX, aimZ, power: 0.6, mode: 'push' }, perfect);
   }
 
   addFever(amount) {
@@ -416,43 +519,45 @@ export class NeonRingTossGame {
     }
   }
 
-  resolveRingLanding(ring) {
-    const res = evaluateRingLanding(ring, this.state.env.targets);
+  /**
+   * 赋予套圈三维反弹初速度与翻滚角速度（用于磕顶弹飞、撞壁反弹、护盾弹开或落空弹跳）
+   */
+  startRingBounce(ring, { dx = 0, dzWorld = 0, vyBoost = 180 } = {}) {
+    ring.state = 'bouncing';
+    ring.wobbleTime = 0;
+    const norm = Math.hypot(dx, dzWorld) || 1;
+    const nx = dx / norm;
+    const nz = dzWorld / norm;
+    ring.vx = nx * (95 + Math.random() * 35);
+    ring.vz = (nz * 72) / 340;
+    ring.vyCurrent = vyBoost;
+    ring.pitchVel = (nz >= 0 ? 1 : -1) * (6.5 + Math.random() * 3);
+    ring.rollVel = (nx >= 0 ? 1 : -1) * (7.5 + Math.random() * 3);
+  }
+
+  /**
+   * 套圈接触目标顶冠/脖颈或阶梯台面时的即时物理响应：
+   * - 命中无护盾目标：先进入挂脖摇晃(neck_hang)或沿机身滑落(sliding_down) -> 落底微颤(resting_caught) -> 再入袋得分！
+   * - 命中护盾目标：当场击碎护盾并真实物理弹开落向台面！
+   * - 磕顶/撞壁/落空：真实赋予三维法线反弹并在阶梯红毯上多次衰减弹跳与摩擦滑行！
+   */
+  resolveRingLanding(ring, collision3D = null) {
+    const res = collision3D || evaluateRingLanding(ring, this.state.env.targets);
 
     if (res.outcome === 'swish' || res.outcome === 'edge_catch') {
-      const primary = res.hits[0].target;
-      ring.x = primary.x;
-      ring.z = primary.z;
-      ring.y = primary.pedestalHeight || 0;
-      ring.state = 'settling';
-      ring.wobbleAmp = res.outcome === 'swish' ? 0.14 : 1.0;
-
-      this.state.combo += 1;
-      this.state.bestSessionCombo = Math.max(this.state.bestSessionCombo, this.state.combo);
-
-      if (this.state.mode === 'endless' && this.state.combo > 0 && this.state.combo % 3 === 0) {
-        this.state.ringsLeft += 1;
-        this.effects.pushToast(`🔥 ${this.state.combo} 连击奖励!`, '额外获赠 +1 枚套圈!', '#00F5D4');
-      }
-
-      if (res.multiCatch) {
-        this.state.score += 150;
-        const mp = projectWorldToScreen(primary.x, (primary.pedestalHeight || 0) + 34, primary.z);
-        this.effects.spawnConfetti(mp.x, mp.y, 34);
-        this.effects.spawnShockwave(mp.x, mp.y, { color: '#FF2A85', maxRadius: 88, lineWidth: 5 });
-        this.effects.spawnFloatingText(mp.x, mp.y - 36, '🦅 一箭双雕! +150', {
-          color: '#FF2A85',
-          size: 22
-        });
-      }
+      // 检查是否撞击在能量护盾穹顶上
+      const unshieldedHits = [];
+      let brokeAnyShield = false;
 
       for (const hit of res.hits) {
         const tgt = hit.target;
-        const proj = projectWorldToScreen(tgt.x, (tgt.pedestalHeight || 0) + 20, tgt.z);
+        const baseY = getTargetBaseY(tgt);
+        const proj = projectWorldToScreen(tgt.x, baseY + 22, tgt.z);
 
-        // 能量护盾首次破盾判定
         if (tgt.shieldHp > 0) {
+          brokeAnyShield = true;
           tgt.shieldHp -= 1;
+          tgt.hitTiltVel = (ring.x >= tgt.x ? -1 : 1) * 4.2;
           this.state.score += 80;
           this.addFever(18);
           this.audio.playShieldBreak();
@@ -462,99 +567,72 @@ export class NeonRingTossGame {
           this.effects.spawnFloatingText(proj.x, proj.y - 16, '🛡 破盾! +80', {
             color: '#00F5D4',
             size: 19,
-            subtext: '护盾已瓦解，再中即获大奖!'
+            subtext: '护盾已瓦解，再中即套取大奖!'
           });
-          continue;
-        }
-
-        // 捕获目标
-        tgt.captured = true;
-        const isSwish = hit.quality === 'swish';
-        const pts = calculateCatchScore({
-          baseScore: tgt.baseScore,
-          pedestalMultiplier: tgt.pedestalMultiplier || 1,
-          isSwish,
-          isPerfect: ring.isPerfect,
-          combo: this.state.combo,
-          feverActive: this.state.feverTimer > 0,
-          multiCatch: res.multiCatch
-        });
-        this.state.score += pts;
-
-        // 奇遇特殊道具效果
-        if (tgt.prizeId === 'mystery_box') {
-          this.audio.playMysteryOpen();
-          const roll = this.state.throwsCount % 3;
-          if (roll === 0) {
-            this.state.score += 380;
-            this.effects.pushToast('🎁 盲盒暴击大奖!', '惊喜额外爆分 +380 分!', '#FFD166');
-          } else if (roll === 1) {
-            this.state.ringsLeft += 2;
-            this.effects.pushToast('🎁 盲盒幸运补给!', '额外获赠 +2 枚套圈!', '#00F5D4');
-          } else {
-            const pick = ITEM_LIST[Math.floor(Math.random() * ITEM_LIST.length)];
-            this.store.grantItem(pick.id, 1);
-            this.effects.pushToast('🎁 盲盒开出神器!', `获得道具「${pick.name}」×1`, '#FF2A85');
-          }
-        } else if (tgt.prizeId === 'hourglass') {
-          if (this.state.timeLeft !== null) {
-            this.state.timeLeft += 8;
-            this.effects.spawnFloatingText(proj.x, proj.y - 34, '⏱ 延时 +8s!', { color: '#00F5D4', size: 18 });
-          } else {
-            this.state.score += 120;
-          }
-        } else if (tgt.prizeId === 'cyber_dragon') {
-          this.store.profile.coins += 120;
-          this.effects.spawnConfetti(proj.x, proj.y, 55);
-          this.effects.triggerShake(10, 0.36);
-          this.effects.pushToast('🐉 终极神龙已收服!', '额外赏金 +🪙120 霓虹币!', '#FFD166');
-        }
-
-        const feverGain = (isSwish ? 35 : 22) + (ring.isPerfect ? 14 : 0) + (tgt.prizeId === 'energy_star' ? 48 : 0);
-        this.addFever(feverGain);
-
-        const tags = [];
-        if (isSwish) tags.push('空心绝杀×1.5');
-        if (ring.isPerfect) tags.push('完美出手');
-        if (this.state.combo >= 2) tags.push(`${this.state.combo}连击`);
-
-        if (isSwish) {
-          this.audio.playSwish(this.state.combo);
-          this.adapter.vibrate('medium');
-          this.effects.triggerShake(5, 0.18);
-          this.effects.spawnShockwave(proj.x, proj.y, { color: '#FFD166', maxRadius: 76, lineWidth: 4.5 });
-          this.effects.spawnConfetti(proj.x, proj.y, 24);
         } else {
-          this.audio.playCatch(this.state.combo, res.multiCatch);
-          this.adapter.vibrate('light');
-          this.effects.spawnShockwave(proj.x, proj.y, { color: '#00F5D4', maxRadius: 56, lineWidth: 3 });
-          this.effects.spawnSparks(proj.x, proj.y, '#00F5D4', 12);
+          unshieldedHits.push(hit);
         }
+      }
 
-        this.effects.spawnFloatingText(proj.x, proj.y - 14, `+${pts}`, {
-          color: isSwish ? '#FFD166' : '#00F5D4',
-          size: isSwish ? 24 : 20,
-          subtext: tags.join(' · ')
+      if (unshieldedHits.length === 0 && brokeAnyShield) {
+        this.state.combo += 1;
+        this.state.bestSessionCombo = Math.max(this.state.bestSessionCombo, this.state.combo);
+        const firstTgt = res.hits[0].target;
+        this.startRingBounce(ring, {
+          dx: (ring.x - firstTgt.x) || 18,
+          dzWorld: -28,
+          vyBoost: 175
         });
+        return;
+      }
 
-        const newlyUnlocked = this.store.recordCatch({
-          prizeId: tgt.prizeId,
-          isSwish,
-          combo: this.state.combo,
-          multiCatch: res.multiCatch
-        });
-        this.announceAchievements(newlyUnlocked);
+      // 锁定待捕获目标，开启真实穿套滑落物理动画
+      const primary = unshieldedHits[0].target;
+      for (const h of unshieldedHits) {
+        h.target.pendingCatch = true;
+        h.target.hitTiltVel = (ring.x >= h.target.x ? -1 : 1) * (res.outcome === 'swish' ? 2.0 : 4.8);
+      }
+
+      ring.caughtTarget = primary;
+      ring.pendingOutcome = {
+        outcome: res.outcome,
+        hits: unshieldedHits,
+        multiCatch: unshieldedHits.length >= 2
+      };
+
+      const baseY = getTargetBaseY(primary);
+      const neckH = Math.min(22, (primary.height || 38) * 0.56);
+
+      if (res.outcome === 'edge_catch') {
+        // 挂脖悬念摇晃后再滑落套底
+        ring.state = 'neck_hang';
+        ring.wobbleTime = 0;
+        ring.hangDir = ring.x >= primary.x ? 1 : -1;
+        ring.y = Math.max(ring.y, baseY + neckH);
+        this.audio.playNeckHang();
+        this.adapter.vibrate('light');
+        const np = projectWorldToScreen(primary.x, baseY + neckH, primary.z);
+        this.effects.spawnSparks(np.x, np.y, '#FFE599', 8);
+      } else {
+        // 空心入套：顺滑穿过奖品顶部直落底座
+        ring.state = 'sliding_down';
+        ring.wobbleTime = 0;
+        ring.slideStartY = Math.max(ring.y, baseY + neckH);
+        ring.slideTargetY = baseY + 1.5;
       }
       return;
     }
 
     if (res.outcome === 'hazard') {
       const bomb = res.hits[0].target;
-      const proj = projectWorldToScreen(bomb.x, 18, bomb.z);
-      ring.state = 'bouncing';
-      ring.vx = -65;
-      ring.vy = 165;
-      ring.vz = -0.2;
+      const baseY = getTargetBaseY(bomb);
+      const proj = projectWorldToScreen(bomb.x, baseY + 18, bomb.z);
+      bomb.hitTiltVel = (ring.x >= bomb.x ? -1 : 1) * 6.5;
+      this.startRingBounce(ring, {
+        dx: (ring.x - bomb.x) || -24,
+        dzWorld: -36,
+        vyBoost: 235
+      });
 
       this.state.combo = 0;
       this.state.score = Math.max(0, this.state.score - 120);
@@ -573,37 +651,164 @@ export class NeonRingTossGame {
 
     if (res.outcome === 'rim_bounce') {
       const b = res.bouncedTarget;
-      const proj = projectWorldToScreen(b.target.x, (b.target.pedestalHeight || 0) + 22, b.target.z);
-      ring.state = 'bouncing';
-      ring.vx = (b.dx >= 0 ? 1 : -1) * 95;
-      ring.vy = 155;
-      ring.vz = b.dzWorld >= 0 ? 0.16 : -0.22;
+      const baseY = getTargetBaseY(b.target);
+      const proj = projectWorldToScreen(b.target.x, baseY + 22, b.target.z);
+      b.target.hitTiltVel = (b.dx >= 0 ? -1 : 1) * 5.4;
+      this.startRingBounce(ring, {
+        dx: b.dx || 20,
+        dzWorld: b.dzWorld || -18,
+        vyBoost: b.hitSide ? 125 : 195
+      });
 
       this.state.combo = 0;
       this.audio.playRimBounce();
       this.adapter.vibrate('light');
       this.effects.spawnSparks(proj.x, proj.y, '#FFD166', 12);
-      this.effects.spawnFloatingText(proj.x, proj.y - 14, '💥 擦筐弹开!', {
+      this.effects.spawnFloatingText(proj.x, proj.y - 14, b.hitSide ? '💥 撞壁弹开!' : '💥 磕顶弹开!', {
         color: '#FF9F1C',
         size: 16
       });
       return;
     }
 
-    // 普通未命中落地
-    ring.state = 'settling';
-    ring.wobbleAmp = 0.22;
+    // 落空接触红毯阶梯台面：触发真实多次衰减弹跳与绒布摩擦滑停
     this.state.combo = 0;
+    const floorY = getBoothSurfaceHeight(ring.z);
+    ring.y = floorY;
+    ring.state = 'bouncing';
+    ring.bounceCount = 1;
+    const impactSpeed = Math.abs(ring.vyCurrent || 210);
+    ring.vyCurrent = Math.min(185, impactSpeed * 0.42);
+    ring.vx *= 0.58;
+    ring.vz *= 0.52;
+    ring.pitchVel = (Math.random() - 0.5) * 7.5;
+    ring.rollVel = (Math.random() - 0.5) * 8.5;
+    this.audio.playTableBounce(Math.min(1, impactSpeed / 250));
+  }
+
+  /**
+   * 套圈沿奖品滑落到底座并套稳约 0.5s 后，执行流光入袋与加分结算
+   */
+  finalizeRingCatch(ring) {
+    const res = ring.pendingOutcome;
+    if (!res || !res.hits || res.hits.length === 0) return;
+
+    const primary = res.hits[0].target;
+    this.state.combo += 1;
+    this.state.bestSessionCombo = Math.max(this.state.bestSessionCombo, this.state.combo);
+
+    if (this.state.mode === 'endless' && this.state.combo > 0 && this.state.combo % 3 === 0) {
+      this.state.ringsLeft += 1;
+      this.effects.pushToast(`🔥 ${this.state.combo} 连击奖励!`, '额外获赠 +1 枚套圈!', '#00F5D4');
+    }
+
+    if (res.multiCatch) {
+      this.state.score += 150;
+      const mp = projectWorldToScreen(primary.x, getTargetBaseY(primary) + 34, primary.z);
+      this.effects.spawnConfetti(mp.x, mp.y, 34);
+      this.effects.spawnShockwave(mp.x, mp.y, { color: '#FF2A85', maxRadius: 88, lineWidth: 5 });
+      this.effects.spawnFloatingText(mp.x, mp.y - 36, '🦅 一箭双雕! +150', {
+        color: '#FF2A85',
+        size: 22
+      });
+    }
+
+    for (const hit of res.hits) {
+      const tgt = hit.target;
+      tgt.pendingCatch = false;
+      if (tgt.captured) continue;
+      tgt.captured = true;
+
+      const baseY = getTargetBaseY(tgt);
+      const proj = projectWorldToScreen(tgt.x, baseY + 20, tgt.z);
+      const isSwish = hit.quality === 'swish';
+
+      const pts = calculateCatchScore({
+        baseScore: tgt.baseScore,
+        pedestalMultiplier: tgt.pedestalMultiplier || 1,
+        isSwish,
+        isPerfect: ring.isPerfect,
+        combo: this.state.combo,
+        feverActive: this.state.feverTimer > 0,
+        multiCatch: res.multiCatch
+      });
+      this.state.score += pts;
+
+      // 奇遇特殊道具效果
+      if (tgt.prizeId === 'mystery_box') {
+        this.audio.playMysteryOpen();
+        const roll = this.state.throwsCount % 3;
+        if (roll === 0) {
+          this.state.score += 380;
+          this.effects.pushToast('🎁 盲盒暴击大奖!', '惊喜额外爆分 +380 分!', '#FFD166');
+        } else if (roll === 1) {
+          this.state.ringsLeft += 2;
+          this.effects.pushToast('🎁 盲盒幸运补给!', '额外获赠 +2 枚套圈!', '#00F5D4');
+        } else {
+          const pick = ITEM_LIST[Math.floor(Math.random() * ITEM_LIST.length)];
+          this.store.grantItem(pick.id, 1);
+          this.effects.pushToast('🎁 盲盒开出神器!', `获得道具「${pick.name}」×1`, '#FF2A85');
+        }
+      } else if (tgt.prizeId === 'hourglass') {
+        if (this.state.timeLeft !== null) {
+          this.state.timeLeft += 8;
+          this.effects.spawnFloatingText(proj.x, proj.y - 34, '⏱ 延时 +8s!', { color: '#00F5D4', size: 18 });
+        } else {
+          this.state.score += 120;
+        }
+      } else if (tgt.prizeId === 'cyber_dragon') {
+        this.store.profile.coins += 120;
+        this.effects.spawnConfetti(proj.x, proj.y, 55);
+        this.effects.triggerShake(10, 0.36);
+        this.effects.pushToast('🐉 终极神龙已收服!', '额外赏金 +🪙120 霓虹币!', '#FFD166');
+      }
+
+      const feverGain = (isSwish ? 35 : 22) + (ring.isPerfect ? 14 : 0) + (tgt.prizeId === 'energy_star' ? 48 : 0);
+      this.addFever(feverGain);
+
+      const tags = [];
+      if (isSwish) tags.push('空心绝杀×1.5');
+      if (ring.isPerfect) tags.push('完美出手');
+      if (this.state.combo >= 2) tags.push(`${this.state.combo}连击`);
+
+      if (isSwish) {
+        this.audio.playSwish(this.state.combo);
+        this.adapter.vibrate('medium');
+        this.effects.triggerShake(5, 0.18);
+        this.effects.spawnShockwave(proj.x, proj.y, { color: '#FFD166', maxRadius: 76, lineWidth: 4.5 });
+        this.effects.spawnConfetti(proj.x, proj.y, 24);
+      } else {
+        this.audio.playCatch(this.state.combo, res.multiCatch);
+        this.adapter.vibrate('light');
+        this.effects.spawnShockwave(proj.x, proj.y, { color: '#00F5D4', maxRadius: 56, lineWidth: 3 });
+        this.effects.spawnSparks(proj.x, proj.y, '#00F5D4', 12);
+      }
+
+      this.effects.spawnFloatingText(proj.x, proj.y - 14, `+${pts}`, {
+        color: isSwish ? '#FFD166' : '#00F5D4',
+        size: isSwish ? 24 : 20,
+        subtext: tags.join(' · ')
+      });
+
+      const newlyUnlocked = this.store.recordCatch({
+        prizeId: tgt.prizeId,
+        isSwish,
+        combo: this.state.combo,
+        multiCatch: res.multiCatch
+      });
+      this.announceAchievements(newlyUnlocked);
+    }
   }
 
   checkStageEndOrWaveRefresh(dt) {
     if (this.state.settlement) return;
 
     const nonHazardRemaining = this.state.env.targets.filter((t) => !t.isHazard && !t.captured);
-    const anyRingFlying = this.state.activeRings.some((r) => r.state === 'flying');
+    // 包含飞行中以及正在挂脖摇晃、顺滑落底即将得分的套圈，杜绝最后一圈挂脖时提前弹结算窗！
+    const anyRingPending = this.state.activeRings.some((r) => isRingPendingCatch(r));
 
     if (this.state.mode === 'endless') {
-      if (nonHazardRemaining.length === 0 && !anyRingFlying) {
+      if (nonHazardRemaining.length === 0 && !anyRingPending) {
         this.state.wave += 1;
         const nextWave = generateEndlessWave(this.state.wave);
         this.state.ringsLeft += nextWave.bonusRings;
@@ -618,9 +823,9 @@ export class NeonRingTossGame {
         return;
       }
 
-      if (this.state.ringsLeft === 0 && !anyRingFlying) {
+      if (this.state.ringsLeft === 0 && !anyRingPending) {
         this.state.endSettleDelay += dt;
-        if (this.state.endSettleDelay >= 0.35) {
+        if (this.state.endSettleDelay >= 0.52) {
           const { coinsEarned, newlyUnlocked } = this.store.recordEndlessRun({
             score: this.state.score,
             wave: this.state.wave
@@ -640,14 +845,15 @@ export class NeonRingTossGame {
       return;
     }
 
-    // 闯关模式结束条件：全部奖品清空 / 倒计时归零 / 套圈耗尽
+    // 闯关模式结束条件：全部奖品清空 / 倒计时归零 / 套圈耗尽（且无待结算套圈）
     const allCleared = nonHazardRemaining.length === 0;
     const timeExpired = this.state.timeLeft !== null && this.state.timeLeft <= 0;
     const outOfRings = this.state.ringsLeft === 0;
 
-    if ((allCleared || timeExpired || outOfRings) && !anyRingFlying) {
+    if ((allCleared || timeExpired || outOfRings) && !anyRingPending) {
       this.state.endSettleDelay += dt;
-      if (this.state.endSettleDelay >= 0.32) {
+      const waitThreshold = allCleared ? 0.34 : 0.55;
+      if (this.state.endSettleDelay >= waitThreshold) {
         const result = evaluateLevelSettlement({
           levelDef: this.state.levelDef,
           score: this.state.score,
@@ -680,6 +886,21 @@ export class NeonRingTossGame {
       if (!this.state.settlement) {
         updateStageEnvironment(this.state.env, dt);
 
+        // 更新第一人称手部抖腕出手与竹筐抽圈上膛状态机
+        if (this.state.handAnim.phase === 'follow_through') {
+          this.state.handAnim.timer += dt;
+          if (this.state.handAnim.timer >= 0.24) {
+            this.state.handAnim.phase = this.state.ringsLeft > 0 ? 'reload' : 'ready';
+            this.state.handAnim.timer = 0;
+          }
+        } else if (this.state.handAnim.phase === 'reload') {
+          this.state.handAnim.timer += dt;
+          if (this.state.handAnim.timer >= 0.28) {
+            this.state.handAnim.phase = 'ready';
+            this.state.handAnim.timer = 0;
+          }
+        }
+
         if (this.state.aiming) {
           this.state.chargeTimer += dt;
           if (this.state.aimParams && this.state.aimParams.valid) {
@@ -699,7 +920,18 @@ export class NeonRingTossGame {
         for (const ring of this.state.activeRings) {
           const stepRes = stepRingFlight(ring, dt, this.state.env.targets);
           if (stepRes.landed) {
-            this.resolveRingLanding(ring);
+            this.resolveRingLanding(ring, stepRes.collision3D || null);
+          } else if (stepRes.settledOnBase) {
+            this.audio.playSlideSettle();
+            if (ring.caughtTarget) {
+              ring.caughtTarget.hitTiltVel += (Math.random() > 0.5 ? 1 : -1) * 1.5;
+            }
+          } else if (stepRes.readyToFinalizeCatch) {
+            this.finalizeRingCatch(ring);
+          } else if (stepRes.tableBounce) {
+            this.audio.playTableBounce(stepRes.bounceIntensity);
+          } else if (stepRes.tableSettle) {
+            this.audio.playTableSettle();
           }
         }
         this.state.activeRings = this.state.activeRings.filter((r) => r.state !== 'done');
