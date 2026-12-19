@@ -19,13 +19,27 @@
 ### 快速运行与验证
 
 ```bash
-# 1. 启动任意静态 HTTP 服务即可畅玩（例如使用 Python 或 npx serve）
-python3 -m http.server 8080
-# 浏览器访问 http://127.0.0.1:8080/ring-toss/
+# 1. 启动本地/局域网常驻 HTTP 服务（支持本机与同一 Wi-Fi 手机浏览器/微信扫码试玩）
+cd ring-toss && npm start
+# 本机访问 http://127.0.0.1:8765/ring-toss/
+# 手机访问 http://<本机局域网IP>:8765/ring-toss/
 
-# 2. 运行单元测试
+# 2. 运行自动化单元测试
 cd ring-toss && npm test
 
-# 3. 一键导出微信小游戏工程至 ring-toss/wx-minigame/
+# 3. 构建纯静态 Web 生产发布目录 dist/
+cd ring-toss && npm run build:web
+
+# 4. 一键导出微信小游戏工程至 ring-toss/wx-minigame/
 cd ring-toss && npm run build:wx
 ```
+
+### 线上部署指南
+
+1. **GitHub Pages 自动部署（内置 `.github/workflows/deploy-pages.yml`）**：
+   - 仓库已内置标准 GitHub Pages Actions 工作流与 `.nojekyll` 配置。
+   - 在 GitHub 仓库页面进入 **Settings → Pages → Build and deployment**，将 **Source** 选择为 **GitHub Actions**（注：若账号为 GitHub Free 计划，GitHub 要求仓库为 Public 或升级 GitHub Pro/Team 后方可启用私有仓 Pages）。开启后每次推送至 `main` 分支（或在 Actions 页手动点击 `Run workflow`）即自动发布至 `https://<owner>.github.io/<repo>/ring-toss/`。
+2. **任意静态服务器 / 云托管一键发布（`dist/`）**：
+   - 运行 `cd ring-toss && npm run build:web` 生成零开发脚本残留的纯静态产物目录 `./dist/`，可直接上传或指向 Nginx、阿里云 OSS、腾讯云 COS、Vercel、Cloudflare Pages 等任意静态托管服务。
+3. **微信小游戏导入与提审发布（`ring-toss/wx-minigame/`）**：
+   - 运行 `cd ring-toss && npm run build:wx` 更新无 DOM 依赖包，打开 **微信开发者工具 → 小游戏 → 导入项目**，目录选择 `ring-toss/wx-minigame/`，填入正式小程序/小游戏 `AppID` 即可真机预览与上传提审。

@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 import http from 'node:http';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..', '..');
 const port = Number(process.env.PORT || process.argv[2] || 8765);
-const host = '127.0.0.1';
+const host = process.env.HOST || '0.0.0.0';
 
 // 忽略终端挂断信号与标准流断开异常，确保会话关闭后常驻守护进程不退出
 process.on('SIGHUP', () => {});
@@ -29,7 +30,7 @@ const MIME_TYPES = {
 
 const server = http.createServer((req, res) => {
   try {
-    const rawUrl = new URL(req.url || '/', `http://${host}:${port}`);
+    const rawUrl = new URL(req.url || '/', 'http://localhost');
     let pathname = decodeURIComponent(rawUrl.pathname);
 
     if (pathname.endsWith('/')) {
@@ -83,5 +84,13 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(port, host, () => {
-  console.log(`Neon Ring Toss preview server listening at http://${host}:${port}/ring-toss/`);
+  console.log(`[老街套圈王] 本地访问: http://127.0.0.1:${port}/ring-toss/`);
+  const nets = os.networkInterfaces();
+  for (const list of Object.values(nets)) {
+    for (const iface of list || []) {
+      if (iface.family === 'IPv4' && !iface.internal) {
+        console.log(`[老街套圈王] 局域网手机/微信扫码试玩: http://${iface.address}:${port}/ring-toss/`);
+      }
+    }
+  }
 });
