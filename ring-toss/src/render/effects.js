@@ -121,7 +121,7 @@ export class EffectsManager {
     }
   }
 
-  update(dt, wind = 0) {
+  update(dt, wind = 0, viewWidth = 450) {
     // 屏幕震动衰减
     if (this.shakeTime > 0) {
       this.shakeTime = Math.max(0, this.shakeTime - dt);
@@ -131,15 +131,15 @@ export class EffectsManager {
     // 远景灯笼漂浮
     for (const l of this.lanterns) {
       l.y -= l.speedY * dt;
-      if (l.y < 55) l.y = 265;
+      if (l.y < 48) l.y = 225;
     }
 
     // 风线粒子流动
     if (Math.abs(wind) > 0.08) {
       for (const s of this.windStreaks) {
         s.x += wind * 95 * dt;
-        if (s.x > 465) s.x = -25;
-        if (s.x < -25) s.x = 465;
+        if (s.x > viewWidth + 20) s.x = -25;
+        if (s.x < -25) s.x = viewWidth + 20;
       }
     }
 
@@ -188,11 +188,12 @@ export class EffectsManager {
     };
   }
 
-  renderBackdropLanterns(ctx, timeSec) {
+  renderBackdropLanterns(ctx, timeSec, viewWidth = 450) {
+    const scaleX = viewWidth / 450;
     ctx.save();
     for (const l of this.lanterns) {
       const sway = Math.sin(timeSec * 1.6 + l.phase) * 8;
-      const lx = l.x + sway;
+      const lx = l.x * scaleX + sway;
       const ly = l.y;
       const g = ctx.createRadialGradient(lx, ly, 1, lx, ly, l.size * 2.4);
       g.addColorStop(0, l.color);
@@ -228,7 +229,7 @@ export class EffectsManager {
     ctx.restore();
   }
 
-  renderForegroundEffects(ctx, timeSec, { feverActive = false, combo = 0 } = {}) {
+  renderForegroundEffects(ctx, timeSec, { feverActive = false, combo = 0, viewWidth = 450 } = {}) {
     // 1. 连中喜庆金边 / 鸿运当头红金灯火边框
     if (feverActive || combo >= 3) {
       ctx.save();
@@ -237,12 +238,12 @@ export class EffectsManager {
         ? `rgba(217, 56, 41, ${0.38 + 0.34 * pulse})`
         : `rgba(242, 184, 75, ${0.22 + 0.2 * pulse})`;
       ctx.lineWidth = feverActive ? 9 : 4.5;
-      ctx.strokeRect(2, 2, 446, 796);
+      ctx.strokeRect(2, 2, viewWidth - 4, 796);
 
       if (feverActive) {
         ctx.strokeStyle = `rgba(242, 184, 75, ${0.35 + 0.3 * (1 - pulse)})`;
         ctx.lineWidth = 3.5;
-        ctx.strokeRect(7, 7, 436, 786);
+        ctx.strokeRect(7, 7, viewWidth - 14, 786);
       }
       ctx.restore();
     }
@@ -305,12 +306,13 @@ export class EffectsManager {
       ctx.restore();
     }
 
-    // 5. Toast 徽章通知（置于串灯与摊位牌匾之间的夜空区，不遮挡雨棚与HUD）
+    // 5. Toast 徽章通知（水平居中于夜空区，不遮挡顶栏与地摊）
     if (this.toasts.length > 0) {
       const t = this.toasts[0];
       const p = t.elapsed / t.duration;
       const alpha = p < 0.12 ? p / 0.12 : p > 0.84 ? (1 - p) / 0.16 : 1;
-      const ty = 158;
+      const cx = viewWidth * 0.5;
+      const ty = 118;
       ctx.save();
       ctx.globalAlpha = Math.max(0, alpha);
       ctx.fillStyle = 'rgba(38, 22, 16, 0.94)';
@@ -318,21 +320,21 @@ export class EffectsManager {
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       if (typeof ctx.roundRect === 'function') {
-        ctx.roundRect(70, ty, 310, 40, 10);
+        ctx.roundRect(cx - 155, ty, 310, 38, 10);
       } else {
-        ctx.rect(70, ty, 310, 40);
+        ctx.rect(cx - 155, ty, 310, 38);
       }
       ctx.fill();
       ctx.stroke();
 
       ctx.textAlign = 'center';
       ctx.fillStyle = t.color || '#F2B84B';
-      ctx.font = 'bold 12.5px sans-serif';
-      ctx.fillText(t.title, 225, ty + (t.subtitle ? 15 : 21));
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText(t.title, cx, ty + (t.subtitle ? 14 : 20));
       if (t.subtitle) {
         ctx.fillStyle = '#FFF4E0';
-        ctx.font = '10.5px sans-serif';
-        ctx.fillText(t.subtitle, 225, ty + 31);
+        ctx.font = '10px sans-serif';
+        ctx.fillText(t.subtitle, cx, ty + 29);
       }
       ctx.restore();
     }

@@ -22,7 +22,8 @@ export function drawPedestal(ctx, target, timeSec) {
   const baseProj = projectWorldToScreen(target.x, stepY, target.z);
   const topProj = projectWorldToScreen(target.x, baseY, target.z);
   const s = topProj.scale;
-  const rx = (target.bodyRadius + 9) * s;
+  const pf = topProj.projFactor || 1.24;
+  const rx = (target.bodyRadius + 8) * s * pf;
   const ry = rx * 0.42;
   const isDouble = (target.pedestalMultiplier || 1) >= 2;
   const isBoss = Boolean(target.isBoss);
@@ -821,8 +822,9 @@ export function drawRingShadow(ctx, ring, customFloorY = null) {
   if (ring.y < floorY - 4) return;
 
   const sProj = projectWorldToScreen(ring.x, floorY, ring.z);
+  const pf = sProj.projFactor || 1.24;
   const spread = 1 + Math.min(0.28, hAbove * 0.0018);
-  const rx = ring.innerRadius * sProj.scale * 1.08 * spread;
+  const rx = (ring.innerRadius + 3.0) * sProj.scale * pf * spread;
   const ry = rx * 0.42;
   const ringAlpha = ring.alpha !== undefined ? ring.alpha : 1;
   const alpha = Math.max(0.06, 0.38 - hAbove * 0.0023) * ringAlpha;
@@ -830,7 +832,7 @@ export function drawRingShadow(ctx, ring, customFloorY = null) {
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.strokeStyle = 'rgba(6, 2, 8, 0.92)';
-  ctx.lineWidth = Math.max(3.2, (7.4 + hAbove * 0.04) * sProj.scale);
+  ctx.lineWidth = Math.max(3.6, (6.8 + hAbove * 0.035) * sProj.scale * pf);
   ctx.beginPath();
   ctx.ellipse(sProj.x, sProj.y + 1.5, rx, ry, (ring.roll || 0) * 0.35, 0, Math.PI * 2);
   ctx.stroke();
@@ -845,10 +847,13 @@ export function drawRingHalf(ctx, ring, part = 'full', timeSec = 0, screenOverri
   const skin = getSkinById(ring.skinId);
   const proj = screenOverride || projectWorldToScreen(ring.x, ring.y, ring.z);
   const s = proj.scale;
+  const pf = screenOverride ? (screenOverride.projFactor || 1.16) : (proj.projFactor || 1.24);
   const ringAlpha = ring.alpha !== undefined ? ring.alpha : 1;
   if (ringAlpha <= 0.01) return;
 
-  const rx = ring.innerRadius * s * 1.08;
+  const rx = screenOverride
+    ? ring.innerRadius * s * pf
+    : (ring.innerRadius + 3.0) * s * pf;
   const squash = ring.state === 'bouncing'
     ? Math.max(0.14, Math.abs(Math.cos(ring.pitch || 0)) * 0.44 + 0.06)
     : Math.max(0.18, Math.min(0.68, 0.43 + (ring.pitch || 0) * 0.34));
@@ -857,7 +862,9 @@ export function drawRingHalf(ctx, ring, part = 'full', timeSec = 0, screenOverri
     ? ring.roll
     : (ring.vx || 0) * 0.0007;
 
-  const tubeW = Math.max(4.4, 8.2 * s);
+  const tubeW = screenOverride
+    ? Math.max(4.6, 8.2 * s)
+    : Math.max(4.6, 6.8 * s * pf);
   const isBambooGold = skin.id === 'classic_gold';
 
   let startA = 0;
@@ -949,6 +956,9 @@ export function drawStageTarget(ctx, target, timeSec, overlappingRings = []) {
   const baseY = getTargetBaseY(target);
   const topProj = drawPedestal(ctx, target, timeSec);
   const s = topProj.scale;
+  const pf = topProj.projFactor || 1.24;
+  // 严格按各向同性投影因子换算矢量绘制倍率（visualTopPx = height * 0.92），确保物理顶面 topY 与瓶盖顶端 1:1 像素重合！
+  const artBaseScale = s * (pf / 0.92);
 
   // 为正在穿套该奖品的套圈先绘制底座圆环投影与「后半环 (π..2π)」
   const sortedRings = overlappingRings.length > 1
@@ -964,15 +974,15 @@ export function drawStageTarget(ctx, target, timeSec, overlappingRings = []) {
 
   // 传说/史诗/Boss 稀有聚光灯柱
   if (target.rarity === 'legendary' || target.rarity === 'mythic' || target.isBoss) {
-    const beamG = ctx.createLinearGradient(topProj.x, topProj.y - 125 * s, topProj.x, topProj.y);
+    const beamG = ctx.createLinearGradient(topProj.x, topProj.y - 135 * s, topProj.x, topProj.y);
     beamG.addColorStop(0, 'rgba(255, 209, 102, 0)');
-    beamG.addColorStop(1, target.isBoss ? 'rgba(0, 245, 212, 0.20)' : 'rgba(255, 209, 102, 0.18)');
+    beamG.addColorStop(1, target.isBoss ? 'rgba(242, 184, 75, 0.22)' : 'rgba(255, 209, 102, 0.18)');
     ctx.fillStyle = beamG;
     ctx.beginPath();
-    ctx.moveTo(topProj.x - 10 * s, topProj.y - 125 * s);
-    ctx.lineTo(topProj.x + 10 * s, topProj.y - 125 * s);
-    ctx.lineTo(topProj.x + 26 * s, topProj.y);
-    ctx.lineTo(topProj.x - 26 * s, topProj.y);
+    ctx.moveTo(topProj.x - 12 * s, topProj.y - 135 * s);
+    ctx.lineTo(topProj.x + 12 * s, topProj.y - 135 * s);
+    ctx.lineTo(topProj.x + 30 * s, topProj.y);
+    ctx.lineTo(topProj.x - 30 * s, topProj.y);
     ctx.closePath();
     ctx.fill();
   }
@@ -987,7 +997,7 @@ export function drawStageTarget(ctx, target, timeSec, overlappingRings = []) {
   let extraScale = 1;
   if (target.captured) {
     const p = Math.min(1, target.captureAnim || 0);
-    liftY = -36 * p * s;
+    liftY = -42 * p * s;
     extraScale = 1 + 0.22 * Math.sin(p * Math.PI);
     ctx.globalAlpha *= (1 - p);
   }
@@ -998,15 +1008,15 @@ export function drawStageTarget(ctx, target, timeSec, overlappingRings = []) {
   if (target.hitTilt) {
     ctx.rotate(target.hitTilt);
   }
-  drawPrizeArtwork(ctx, target.prizeId, 0, 0, s * extraScale, timeSec, {
+  drawPrizeArtwork(ctx, target.prizeId, 0, 0, artBaseScale * extraScale, timeSec, {
     phase: target.phase || 0
   });
   ctx.restore();
 
-  // 透明亚克力玻璃防尘保护罩（取代科幻虚线能量球，更贴近现实高价值奖品防尘罩！）
+  // 透明亚克力玻璃防尘保护罩
   if ((target.shieldHp || 0) > 0 && !target.captured) {
-    const domeW = (target.bodyRadius + 7) * s;
-    const domeH = (target.height + 10) * s;
+    const domeW = (target.bodyRadius + 5.5) * s * pf;
+    const domeH = (target.height + 6) * s * pf;
     const domeGrad = ctx.createLinearGradient(topProj.x - domeW, topProj.y - domeH, topProj.x + domeW, topProj.y);
     domeGrad.addColorStop(0, 'rgba(255, 255, 255, 0.36)');
     domeGrad.addColorStop(0.45, 'rgba(220, 242, 255, 0.14)');
@@ -1024,7 +1034,6 @@ export function drawStageTarget(ctx, target, timeSec, overlappingRings = []) {
     ctx.lineWidth = 1.6 * s;
     ctx.stroke();
 
-    // 玻璃罩弧形高光反光条
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
     ctx.lineWidth = 2.0 * s;
     ctx.beginPath();
@@ -1034,22 +1043,22 @@ export function drawStageTarget(ctx, target, timeSec, overlappingRings = []) {
 
   ctx.restore();
 
-  // 在奖品主体绘制完毕后，叠画正在穿套该奖品的套圈「前半环 (0..π)」，形成真实闭环套入遮挡！
+  // 在奖品主体绘制完毕后，叠画正在穿套该奖品的套圈「前半环 (0..π)」
   for (const r of sortedRings) {
     drawRingHalf(ctx, r, 'front', timeSec);
   }
 
-  // 地摊黄纸红字分值小贴签（贴在胶带方格前缘）
+  // 地摊黄纸红字分值小贴签
   if (!target.captured) {
     ctx.save();
-    const labelY = topProj.y + 11.5 * s;
+    const labelY = topProj.y + 13.5 * s;
     const scoreVal = target.baseScore * (target.pedestalMultiplier || 1);
     const txt = target.isHazard ? `${scoreVal}` : `+${scoreVal}`;
-    ctx.font = `bold ${Math.max(8.5, Math.round(9.5 * s))}px sans-serif`;
+    ctx.font = `bold ${Math.max(9.5, Math.round(11.5 * s))}px sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = target.isHazard ? 'rgba(68, 18, 16, 0.9)' : 'rgba(250, 236, 198, 0.92)';
-    drawRoundedRect(ctx, topProj.x - 17 * s, labelY - 5.5 * s, 34 * s, 11 * s, 2.5 * s);
+    ctx.fillStyle = target.isHazard ? 'rgba(68, 18, 16, 0.9)' : 'rgba(250, 236, 198, 0.93)';
+    drawRoundedRect(ctx, topProj.x - 19 * s, labelY - 6.5 * s, 38 * s, 13 * s, 3 * s);
     ctx.fill();
     ctx.strokeStyle = target.isHazard ? '#E03131' : '#B07D3C';
     ctx.lineWidth = 0.8;

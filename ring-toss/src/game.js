@@ -1,5 +1,7 @@
 import { SynthAudioEngine } from './audio/synthAudio.js';
 import {
+  setStageViewWidth,
+  screenToWorldAtNearPlane,
   getBoothSurfaceHeight,
   getTargetBaseY,
   isRingPendingCatch,
@@ -45,6 +47,7 @@ export class NeonRingTossGame {
     this.rafId = null;
     this.running = false;
     this.viewport = this.adapter.getViewport();
+    setStageViewWidth(this.viewport.width);
 
     this.state = this.createEmptyPlayState();
     this.bindInput();
@@ -52,6 +55,7 @@ export class NeonRingTossGame {
 
   createEmptyPlayState() {
     const lvl = getLevelById(1);
+    const cx = this.viewport ? this.viewport.width * 0.5 : 225;
     return {
       mode: 'campaign',
       levelDef: lvl,
@@ -72,8 +76,8 @@ export class NeonRingTossGame {
       handAnim: {
         phase: 'ready', // 'ready' | 'follow_through' | 'reload'
         timer: 0,
-        releaseX: 225,
-        releaseY: 656,
+        releaseX: cx,
+        releaseY: 696,
         flickDirX: 0
       },
       chargeTimer: 0,
@@ -102,6 +106,7 @@ export class NeonRingTossGame {
     this.adapter.onPointerUp((pt) => this.handlePointerUp(pt));
     this.adapter.onResize(() => {
       this.viewport = this.adapter.getViewport();
+      setStageViewWidth(this.viewport.width);
     });
   }
 
@@ -186,12 +191,17 @@ export class NeonRingTossGame {
    * 计算瞄准期间第一人称右手与持圈的跟手坐标及三维倾角
    */
   getAimHandPose() {
+    const vw = this.viewport ? this.viewport.width : 450;
+    const centerX = vw * 0.5;
+    const baseY = 696;
+
     if (!this.state.aiming || !this.state.aimStart || !this.state.aimCurrent) {
+      const near = screenToWorldAtNearPlane(centerX, baseY, vw);
       return {
-        screenX: 225,
-        screenY: 656,
-        worldX: 0,
-        worldY: 26,
+        screenX: centerX,
+        screenY: baseY,
+        worldX: near.worldX,
+        worldY: near.worldY,
         pitch: -0.15,
         roll: 0.04
       };
@@ -200,6 +210,7 @@ export class NeonRingTossGame {
     const dx = this.state.aimCurrent.x - this.state.aimStart.x;
     const dy = this.state.aimCurrent.y - this.state.aimStart.y;
     const power = this.state.aimParams && this.state.aimParams.valid ? this.state.aimParams.power : 0;
+    const maxOffX = Math.round(vw * 0.25);
 
     let offsetX;
     let offsetY;
@@ -207,25 +218,29 @@ export class NeonRingTossGame {
     let pitch;
 
     if (dy <= 0) {
-      // 向上推射 / 快甩跟手前移
-      offsetX = Math.max(-102, Math.min(102, dx * 0.52));
-      offsetY = Math.max(-44, Math.min(10, dy * 0.25));
+      offsetX = Math.max(-maxOffX, Math.min(maxOffX, dx * 0.52));
+      offsetY = Math.max(-42, Math.min(10, dy * 0.24));
       roll = Math.max(-0.26, Math.min(0.26, dx * 0.0024));
       pitch = -0.18 - power * 0.22;
     } else {
-      // 向下拉弓蓄力后撤
-      offsetX = Math.max(-92, Math.min(92, dx * 0.44));
-      offsetY = Math.max(0, Math.min(34, dy * 0.28));
+      offsetX = Math.max(-maxOffX, Math.min(maxOffX, dx * 0.44));
+      offsetY = Math.max(0, Math.min(30, dy * 0.26));
       roll = Math.max(-0.26, Math.min(0.26, -dx * 0.0024));
       pitch = -0.20 - power * 0.24;
     }
 
-    const screenX = 225 + offsetX;
-    const screenY = 656 + offsetY;
-    const worldX = (screenX - 225) / 1.08;
-    const worldY = Math.max(10, (678 - screenY) / 0.92);
+    const screenX = centerX + offsetX;
+    const screenY = baseY + offsetY;
+    const near = screenToWorldAtNearPlane(screenX, screenY, vw);
 
-    return { screenX, screenY, worldX, worldY, pitch, roll };
+    return {
+      screenX,
+      screenY,
+      worldX: near.worldX,
+      worldY: near.worldY,
+      pitch,
+      roll
+    };
   }
 
   handlePointerDown(pt) {
@@ -444,11 +459,13 @@ export class NeonRingTossGame {
     const isFlick = aimParams.mode === 'flick';
     const isPerfect = forcePerfect !== null ? Boolean(forcePerfect) : rq.isPerfect;
     const feverActive = this.state.feverTimer > 0;
+    const vw = this.viewport ? this.viewport.width : 450;
+    const defaultNear = screenToWorldAtNearPlane(vw * 0.5, 696, vw);
     const pose = releasePose || {
-      screenX: 225,
-      screenY: 656,
-      worldX: 0,
-      worldY: 26
+      screenX: vw * 0.5,
+      screenY: 696,
+      worldX: defaultNear.worldX,
+      worldY: defaultNear.worldY
     };
 
     // 扣除已激活的主动道具库存
@@ -519,8 +536,9 @@ export class NeonRingTossGame {
       this.audio.playFeverTrigger();
       this.adapter.vibrate('heavy');
       this.effects.triggerShake(8, 0.3);
-      this.effects.spawnConfetti(225, 340, 38);
-      this.effects.spawnFloatingText(225, 290, '🏮 鸿运当头 · 双倍! 🏮', {
+      const cx = this.viewport ? this.viewport.width * 0.5 : 225;
+      this.effects.spawnConfetti(cx, 340, 38);
+      this.effects.spawnFloatingText(cx, 290, '🏮 鸿运当头 · 双倍! 🏮', {
         color: '#F2B84B',
         size: 25,
         subtext: '10秒全场得分 2.0X + 定风稳流!'
@@ -967,9 +985,9 @@ export class NeonRingTossGame {
         this.checkStageEndOrWaveRefresh(dt);
       }
 
-      this.effects.update(dt, this.state.env.wind);
+      this.effects.update(dt, this.state.env.wind * diffCfg.windMultiplier, this.viewport.width);
     } else {
-      this.effects.update(dt, 0);
+      this.effects.update(dt, 0, this.viewport.width);
     }
   }
 
@@ -977,6 +995,8 @@ export class NeonRingTossGame {
     const ctx = this.adapter.getContext();
     if (!ctx) return;
 
+    this.viewport = this.adapter.getViewport();
+    setStageViewWidth(this.viewport.width);
     this.ui.clearRegions();
     const shake = this.effects.getShakeOffset();
 
@@ -1010,7 +1030,8 @@ export class NeonRingTossGame {
 
     this.effects.renderForegroundEffects(ctx, this.timeSec, {
       feverActive: this.scene === 'playing' && this.state.feverTimer > 0,
-      combo: this.scene === 'playing' ? this.state.combo : 0
+      combo: this.scene === 'playing' ? this.state.combo : 0,
+      viewWidth: this.viewport.width
     });
 
     ctx.restore();

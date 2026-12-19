@@ -10,9 +10,11 @@ export function createWxAdapter(wxApi = globalThis.wx) {
   const dpr = Math.min(sys.pixelRatio || 2, 3);
   const winW = sys.windowWidth || 375;
   const winH = sys.windowHeight || 667;
+  const clampedRatio = Math.max(LOGICAL_WIDTH / LOGICAL_HEIGHT, Math.min(0.76, winW / winH));
+  const logicalWidth = Math.round(LOGICAL_HEIGHT * clampedRatio);
 
   const canvas = wxApi.createCanvas();
-  canvas.width = Math.round(LOGICAL_WIDTH * dpr);
+  canvas.width = Math.round(logicalWidth * dpr);
   canvas.height = Math.round(LOGICAL_HEIGHT * dpr);
 
   // 计算顶部胶囊按钮安全区高度并映射至 800 逻辑高度
@@ -33,7 +35,7 @@ export function createWxAdapter(wxApi = globalThis.wx) {
 
   function toLogical(touch) {
     return {
-      x: Math.max(0, Math.min(LOGICAL_WIDTH, (touch.clientX / winW) * LOGICAL_WIDTH)),
+      x: Math.max(0, Math.min(logicalWidth, (touch.clientX / winW) * logicalWidth)),
       y: Math.max(0, Math.min(LOGICAL_HEIGHT, (touch.clientY / winH) * LOGICAL_HEIGHT))
     };
   }
@@ -84,7 +86,7 @@ export function createWxAdapter(wxApi = globalThis.wx) {
     },
     getViewport() {
       return {
-        width: LOGICAL_WIDTH,
+        width: logicalWidth,
         height: LOGICAL_HEIGHT,
         dpr,
         safeArea: {

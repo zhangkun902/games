@@ -10,6 +10,9 @@ import {
   getBoothSurfaceHeight,
   getTargetBaseY,
   getPrizeProfileRadius,
+  getStageProjectionMetrics,
+  setStageViewWidth,
+  screenToWorldAtNearPlane,
   isRingPendingCatch,
   projectWorldToScreen,
   computeReleaseQuality,
@@ -46,6 +49,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 
 test('2.5D perspective projection scales monotonically with depth and height', () => {
+  setStageViewWidth(450);
   const near = projectWorldToScreen(0, 0, 0.2);
   const far = projectWorldToScreen(0, 0, 0.8);
   assert.ok(near.scale > far.scale, 'near scale should be larger than far scale');
@@ -54,6 +58,22 @@ test('2.5D perspective projection scales monotonically with depth and height', (
   const elevated = projectWorldToScreen(0, 30, 0.5);
   const ground = projectWorldToScreen(0, 0, 0.5);
   assert.ok(elevated.y < ground.y, 'elevated object should project higher on screen');
+
+  // Verify close-up 3D camera gives an expansive vertical booth span (> 400px)
+  const frontMat = projectWorldToScreen(0, 0, 0.14);
+  const backTierTop = projectWorldToScreen(0, 36, 0.98);
+  const verticalSpan = frontMat.y - backTierTop.y;
+  assert.ok(verticalSpan > 410, `expected close-up booth vertical span > 410px, got ${verticalSpan.toFixed(1)}`);
+
+  // Verify responsive wide stage projection (e.g. 560x800 wide panel) and exact near-plane inverse
+  setStageViewWidth(560);
+  const wideCenter = projectWorldToScreen(0, 0, 0.5);
+  assert.equal(wideCenter.x, 280);
+  const inv = screenToWorldAtNearPlane(310, 696, 560);
+  const reproj = projectWorldToScreen(inv.worldX, inv.worldY, 0);
+  assert.ok(Math.abs(reproj.x - 310) < 0.01 && Math.abs(reproj.y - 696) < 0.01);
+  assert.ok(getStageProjectionMetrics().projFactor > 1.24);
+  setStageViewWidth(450);
 });
 
 test('Parabolic trajectory, crosswind drift, Laser Sight immunity, and Perfect Release', () => {

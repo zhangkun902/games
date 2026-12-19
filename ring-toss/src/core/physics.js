@@ -112,21 +112,55 @@ export function isRingPendingCatch(ring) {
   );
 }
 
+let currentStageViewWidth = 450;
+
+export function setStageViewWidth(width) {
+  currentStageViewWidth = Math.max(450, Math.min(640, Number(width) || 450));
+  return currentStageViewWidth;
+}
+
+export function getStageProjectionMetrics(customViewWidth = null) {
+  const viewWidth = customViewWidth !== null ? customViewWidth : currentStageViewWidth;
+  const widthFactor = viewWidth / 450;
+  // 保持 X/Y 各向同性放大倍率，使宽屏下奖品与套圈不拉伸变形且三维防穿模几何 100% 像素级重合
+  const camZoom = 1 + Math.max(0, widthFactor - 1) * 0.22;
+  const projFactor = 1.24 * camZoom;
+  return {
+    viewWidth,
+    widthFactor,
+    camZoom,
+    projFactor
+  };
+}
+
 /**
- * 将 2.5D 世界坐标 (x, y, z) 透视投影至 450x800 逻辑画布坐标
+ * 将 2.5D/3D 世界坐标 (x, y, z) 近景广角透视投影至逻辑画布坐标
  */
-export function projectWorldToScreen(x, y = 0, z = 0) {
+export function projectWorldToScreen(x, y = 0, z = 0, customViewWidth = null) {
+  const { viewWidth, projFactor } = getStageProjectionMetrics(customViewWidth);
   const clampedZ = Math.max(-0.08, Math.min(1.18, z));
-  const scale = 1 / (1 + Math.max(0, clampedZ) * 1.22);
-  const floorY = -37 + 715 * scale;
-  const screenX = 225 + x * scale * 1.08;
-  const screenY = floorY - y * scale * 0.92;
+  const scale = 1 / (1 + Math.max(0, clampedZ) * 0.74);
+  const floorY = -474 + 1227 * scale;
+  const screenX = viewWidth * 0.5 + x * scale * projFactor;
+  const screenY = floorY - y * scale * projFactor;
   return {
     x: screenX,
     y: screenY,
     floorY,
-    scale
+    scale,
+    projFactor,
+    viewWidth
   };
+}
+
+/**
+ * 将近景发射平面 (z = 0) 上的屏幕坐标精确逆投影回世界坐标 (worldX, worldY)
+ */
+export function screenToWorldAtNearPlane(screenX, screenY, customViewWidth = null) {
+  const { viewWidth, projFactor } = getStageProjectionMetrics(customViewWidth);
+  const worldX = (screenX - viewWidth * 0.5) / projFactor;
+  const worldY = Math.max(8, (753 - screenY) / projFactor);
+  return { worldX, worldY };
 }
 
 /**

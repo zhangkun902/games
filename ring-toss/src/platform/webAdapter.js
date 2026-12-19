@@ -10,6 +10,7 @@ export function createWebAdapter(options = {}) {
       : null);
 
   let dpr = 1;
+  let logicalWidth = LOGICAL_WIDTH;
   let cssWidth = LOGICAL_WIDTH;
   let cssHeight = LOGICAL_HEIGHT;
   const listeners = {
@@ -24,26 +25,34 @@ export function createWebAdapter(options = {}) {
     dpr = Math.min(window.devicePixelRatio || 1, 3);
     const vw = window.innerWidth || LOGICAL_WIDTH;
     const vh = window.innerHeight || LOGICAL_HEIGHT;
-    const targetRatio = LOGICAL_WIDTH / LOGICAL_HEIGHT;
-    const pad = vw < 540 ? 0 : 20;
+    const pad = vw < 760 ? 0 : 6;
     const availW = Math.max(240, vw - pad * 2);
     const availH = Math.max(360, vh - pad * 2);
+    const rawRatio = availW / availH;
+    const minRatio = LOGICAL_WIDTH / LOGICAL_HEIGHT; // 0.5625
+    const maxRatio = vw < 760 ? 0.78 : 0.75;
+    const targetRatio = Math.max(minRatio, Math.min(maxRatio, rawRatio));
 
-    if (availW / availH > targetRatio) {
+    if (rawRatio > targetRatio) {
       cssHeight = availH;
       cssWidth = Math.round(cssHeight * targetRatio);
-    } else {
+    } else if (rawRatio < minRatio) {
       cssWidth = availW;
-      cssHeight = Math.round(cssWidth / targetRatio);
+      cssHeight = Math.round(cssWidth / minRatio);
+    } else {
+      // 在 0.5625 ~ 0.78 黄金比例区间内 100% 零黑边铺满整个视口！
+      cssWidth = availW;
+      cssHeight = availH;
     }
 
-    canvas.width = Math.round(LOGICAL_WIDTH * dpr);
+    logicalWidth = Math.max(LOGICAL_WIDTH, Math.round(LOGICAL_HEIGHT * (cssWidth / cssHeight)));
+    canvas.width = Math.round(logicalWidth * dpr);
     canvas.height = Math.round(LOGICAL_HEIGHT * dpr);
     canvas.style.width = `${cssWidth}px`;
     canvas.style.height = `${cssHeight}px`;
 
     for (const fn of listeners.resize) {
-      fn({ width: LOGICAL_WIDTH, height: LOGICAL_HEIGHT, dpr, cssWidth, cssHeight });
+      fn({ width: logicalWidth, height: LOGICAL_HEIGHT, dpr, cssWidth, cssHeight });
     }
   }
 
@@ -55,7 +64,7 @@ export function createWebAdapter(options = {}) {
     const rx = rect.width > 0 ? (clientX - rect.left) / rect.width : 0;
     const ry = rect.height > 0 ? (clientY - rect.top) / rect.height : 0;
     return {
-      x: Math.max(0, Math.min(LOGICAL_WIDTH, rx * LOGICAL_WIDTH)),
+      x: Math.max(0, Math.min(logicalWidth, rx * logicalWidth)),
       y: Math.max(0, Math.min(LOGICAL_HEIGHT, ry * LOGICAL_HEIGHT))
     };
   }
@@ -139,10 +148,10 @@ export function createWebAdapter(options = {}) {
     },
     getViewport() {
       return {
-        width: LOGICAL_WIDTH,
+        width: logicalWidth,
         height: LOGICAL_HEIGHT,
         dpr,
-        safeArea: { top: 12, bottom: 10, left: 0, right: 0 }
+        safeArea: { top: 8, bottom: 8, left: 0, right: 0 }
       };
     },
     onPointerDown(fn) { listeners.down.push(fn); },
