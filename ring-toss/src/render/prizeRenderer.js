@@ -3,6 +3,7 @@ import {
   getBoothSurfaceHeight,
   getTargetBaseY
 } from '../core/physics.js';
+import { STAGE_PRIZE_SCALE } from '../data/prizes.js';
 import { getSkinById } from '../data/skins.js';
 
 function drawRoundedRect(ctx, x, y, w, h, r) {
@@ -16,25 +17,41 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-export function drawPedestal(ctx, target, timeSec) {
+export function drawPedestal(ctx, target, timeSec, alphaMultiplier = 1) {
   const stepY = getBoothSurfaceHeight(target.z);
   const baseY = getTargetBaseY(target);
   const baseProj = projectWorldToScreen(target.x, stepY, target.z);
   const topProj = projectWorldToScreen(target.x, baseY, target.z);
   const s = topProj.scale;
-  const pf = topProj.projFactor || 1.24;
+  const pf = topProj.projFactor || 1.30;
   const rx = (target.bodyRadius + 8) * s * pf;
   const ry = rx * 0.42;
   const isDouble = (target.pedestalMultiplier || 1) >= 2;
-  const isBoss = Boolean(target.isBoss);
+  const isDragon = Boolean(target.isBoss);
   const hasPillar = (target.pedestalHeight || 0) > 1;
+  const isShadowDim = Boolean(target.isGhost && !target.ghostSolid);
 
   ctx.save();
+  ctx.globalAlpha *= alphaMultiplier;
+
+  // 皮影暗影态：在地毯上勾勒柔和暖金虚线剪影圈，提示当前处于不可套的皮影幻化态
+  if (isShadowDim) {
+    ctx.save();
+    ctx.globalAlpha = 0.55;
+    ctx.strokeStyle = 'rgba(242, 184, 75, 0.65)';
+    ctx.lineWidth = Math.max(1.2, 1.8 * s);
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.ellipse(topProj.x, topProj.y, rx * 0.96, ry * 0.96, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
 
   // 1. 地垫上的黄白美纹胶带摆位方框（中国景区地摊标志性细节！）
   if (!hasPillar) {
-    const halfW = (target.bodyRadius + 11);
-    const zSpan = 0.042;
+    const halfW = (target.bodyRadius + 10);
+    const zSpan = 0.048;
     const fl = projectWorldToScreen(target.x - halfW, stepY, target.z - zSpan);
     const fr = projectWorldToScreen(target.x + halfW, stepY, target.z - zSpan);
     const bl = projectWorldToScreen(target.x - halfW, stepY, target.z + zSpan);
@@ -61,8 +78,8 @@ export function drawPedestal(ctx, target, timeSec) {
   }
 
   // 2. 贴合地垫的真实椭圆接触暗影 (Contact Shadow)
-  const shadowRx = rx * (hasPillar ? 1.26 : 1.05);
-  const shadowRy = ry * (hasPillar ? 1.26 : 1.05);
+  const shadowRx = rx * (hasPillar ? 1.24 : 1.05);
+  const shadowRy = ry * (hasPillar ? 1.24 : 1.05);
   const contactGrad = ctx.createRadialGradient(
     baseProj.x,
     baseProj.y + 2 * s,
@@ -82,7 +99,7 @@ export function drawPedestal(ctx, target, timeSec) {
   // 3. 实体垫高木箱 / 披红绸双倍彩头木墩
   if (hasPillar) {
     const boxW = rx * 0.94;
-    if (isDouble || isBoss) {
+    if (isDouble || isDragon) {
       // 披大红绸缎描金木墩
       const silkGrad = ctx.createLinearGradient(topProj.x - boxW, topProj.y, topProj.x + boxW, baseProj.y);
       silkGrad.addColorStop(0, '#6E121B');
@@ -740,65 +757,304 @@ export function drawPrizeArtwork(ctx, prizeId, cx, cy, scale = 1, timeSec = 0, o
     }
 
     case 'cyber_dragon': {
-      // 镇摊之宝·足金祥龙瑞兽雕像（朱漆底座 + 纯金盘龙 + 夜明珠）
-      ctx.fillStyle = '#6E1218';
-      drawRoundedRect(ctx, -16, -7, 32, 6.5, 2.5);
+      // 镇摊之宝·中华传统五爪纯金祥龙瑞兽雕像（朱漆须弥座 + 祥云瑞气 + 锯齿背鳍金鳞盘龙 + 五爪擎珠 + 鹿角火鬃威严龙头）
+      const shimmer = 0.5 + 0.5 * Math.sin(timeSec * 3.4);
+
+      // 1. 背后瑞气金光背环
+      const auraG = ctx.createRadialGradient(0, -34, 4, 0, -34, 27);
+      auraG.addColorStop(0, `rgba(255, 232, 145, ${0.32 + shimmer * 0.12})`);
+      auraG.addColorStop(0.65, 'rgba(242, 168, 59, 0.12)');
+      auraG.addColorStop(1, 'rgba(242, 168, 59, 0)');
+      ctx.fillStyle = auraG;
+      ctx.beginPath();
+      ctx.arc(0, -34, 27, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 2. 朱漆描金祥云须弥宝座
+      const pedGrad = ctx.createLinearGradient(-18, -9, 18, 0);
+      pedGrad.addColorStop(0, '#540B10');
+      pedGrad.addColorStop(0.5, '#9E1B22');
+      pedGrad.addColorStop(1, '#47090D');
+      ctx.fillStyle = pedGrad;
+      drawRoundedRect(ctx, -18, -6.5, 36, 6.2, 2.5);
       ctx.fill();
       ctx.strokeStyle = '#F2B84B';
       ctx.lineWidth = 1.2;
       ctx.stroke();
 
-      // 祥云瑞气金环
-      ctx.strokeStyle = 'rgba(242, 184, 75, 0.52)';
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.arc(0, -33, 21, 0, Math.PI * 2);
+      ctx.fillStyle = '#7D141B';
+      drawRoundedRect(ctx, -14.5, -10, 29, 4.2, 2);
+      ctx.fill();
+      ctx.strokeStyle = '#FFE082';
+      ctx.lineWidth = 1.0;
       ctx.stroke();
 
-      // 纯金盘曲龙躯
-      ctx.strokeStyle = '#E6A832';
-      ctx.lineWidth = 9.5;
+      // 须弥座金莲瓣纹
+      ctx.fillStyle = '#F2B84B';
+      [-9, -3, 3, 9].forEach((lx) => {
+        ctx.beginPath();
+        ctx.ellipse(lx, -3.4, 2.1, 1.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 3. 右侧扬起的赤金火焰分叉龙尾（彻底区别于秃尾细蛇）
+      const tailG = ctx.createLinearGradient(11, -12, 23, -24);
+      tailG.addColorStop(0, '#C92A2A');
+      tailG.addColorStop(0.55, '#F59F00');
+      tailG.addColorStop(1, '#FFF3BF');
+      ctx.fillStyle = tailG;
+      ctx.beginPath();
+      ctx.moveTo(11, -13);
+      ctx.quadraticCurveTo(20, -14, 22.5, -22.5);
+      ctx.lineTo(17.5, -19.5);
+      ctx.lineTo(19.5, -25.5);
+      ctx.lineTo(14.5, -20.5);
+      ctx.lineTo(14.0, -24.5);
+      ctx.quadraticCurveTo(11.5, -18, 9.5, -14.5);
+      ctx.closePath();
+      ctx.fill();
+
+      // 4. 张扬的赤金锯齿龙脊背鳍（沿外盘龙脊排列）
+      ctx.fillStyle = '#D93829';
+      ctx.strokeStyle = '#FFD43B';
+      ctx.lineWidth = 0.85;
+      const dorsalSpines = [
+        [-14.5, -14, -20.5, -16.5, -15.5, -19.5],
+        [-16.0, -20, -22.2, -23.5, -15.0, -25.5],
+        [12.5, -25, 19.2, -28.0, 13.5, -31.5],
+        [13.0, -31.5, 19.5, -35.5, 11.5, -37.5],
+        [8.2, -37.5, 13.8, -42.5, 5.8, -42.5]
+      ];
+      dorsalSpines.forEach(([x1, y1, tx, ty, x2, y2]) => {
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(tx, ty);
+        ctx.lineTo(x2, y2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      // 5. 粗壮立体盘龙金躯（外层深金立面 + 中层纯金肌理 + 内腹浅金甲片 + 鱼鳞纹）
+      const bodyGrad = ctx.createLinearGradient(-18, -10, 16, -46);
+      bodyGrad.addColorStop(0, '#9C5D0C');
+      bodyGrad.addColorStop(0.32, '#E8A828');
+      bodyGrad.addColorStop(0.68, '#FFD86B');
+      bodyGrad.addColorStop(1, '#C98212');
+
+      // 下盘粗壮龙身剪影（使用闭合渐变宽体路径，呈现前宽后敛的威武龙躯）
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.moveTo(-13.5, -9.5);
+      ctx.bezierCurveTo(-21, -18, -18, -28, -3, -27.5);
+      ctx.bezierCurveTo(10, -27, 16.5, -31, 13.5, -38.5);
+      ctx.bezierCurveTo(11, -44, 4.5, -45, 3.5, -46.5);
+      ctx.lineTo(-4.5, -46.5);
+      ctx.bezierCurveTo(-4, -41.5, 4.5, -39.5, 5.2, -35.5);
+      ctx.bezierCurveTo(6, -31.5, -4, -33.5, -10, -23.5);
+      ctx.bezierCurveTo(-12.5, -19.5, -9.5, -14, -2, -12.5);
+      ctx.quadraticCurveTo(6.5, -11, 12.5, -13.5);
+      ctx.lineTo(11, -9.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#7A4406';
+      ctx.lineWidth = 1.15;
+      ctx.stroke();
+
+      // 龙腹金甲横纹与龙身弧形金鳞片
+      ctx.strokeStyle = 'rgba(255, 248, 205, 0.82)';
+      ctx.lineWidth = 1.1;
+      [[-12.5, -17], [-11, -22], [-4, -25], [4, -27.5], [9.5, -32.5], [7.5, -38], [2, -42]].forEach(([sx, sy]) => {
+        ctx.beginPath();
+        ctx.arc(sx, sy, 2.7, -0.3, Math.PI * 0.85);
+        ctx.stroke();
+      });
+
+      // 底座两侧立体祥云朵簇拥
+      const drawCloud = (cx0, cy0, sc) => {
+        ctx.save();
+        ctx.translate(cx0, cy0);
+        ctx.scale(sc, sc);
+        ctx.fillStyle = '#FFF3D1';
+        ctx.strokeStyle = '#D99B26';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(-5, 0, 4.2, 0, Math.PI * 2);
+        ctx.arc(0, -2.2, 5.0, 0, Math.PI * 2);
+        ctx.arc(5.2, -0.2, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(0, -2.2, 4.8, Math.PI * 0.95, Math.PI * 2.05);
+        ctx.stroke();
+        ctx.restore();
+      };
+      drawCloud(-13.5, -10.5, 0.82);
+      drawCloud(11.5, -10.5, 0.78);
+
+      // 6. 矫健龙臂与张开的「正统五爪」托举璀璨火龙珠！
+      ctx.strokeStyle = '#EAA825';
+      ctx.lineWidth = 3.8;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(-13, -9);
-      ctx.bezierCurveTo(-22, -22, 18, -22, 12, -36);
-      ctx.bezierCurveTo(8, -46, -8, -46, 0, -52);
+      ctx.moveTo(-10.5, -27.5);
+      ctx.quadraticCurveTo(-15.5, -31.5, -9.5, -34.5);
       ctx.stroke();
 
-      // 龙脊金鳞高光
-      ctx.strokeStyle = '#FFF3BF';
-      ctx.lineWidth = 2.6;
-      ctx.stroke();
+      // 五趾金龙爪放射张开
+      ctx.strokeStyle = '#FFF0B3';
+      ctx.lineWidth = 1.35;
+      [[-12.5, -37.5], [-10.2, -38.8], [-7.5, -38.2], [-6.2, -35.8], [-12.8, -34.0]].forEach(([tx, ty]) => {
+        ctx.beginPath();
+        ctx.moveTo(-9.2, -34.8);
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
+      });
 
-      // 纯金龙头与珊瑚红龙角
-      ctx.fillStyle = '#F2B84B';
+      // 璀璨火龙珠与赤金宝焰
+      const pearlX = -5.2;
+      const pearlY = -34.5;
+      const pHalo = ctx.createRadialGradient(pearlX, pearlY, 1, pearlX, pearlY, 8.5);
+      pHalo.addColorStop(0, '#FFFFFF');
+      pHalo.addColorStop(0.42, '#FFE066');
+      pHalo.addColorStop(0.75, '#FF6B35');
+      pHalo.addColorStop(1, 'rgba(255, 107, 53, 0)');
+      ctx.fillStyle = pHalo;
       ctx.beginPath();
-      ctx.arc(0, -48, 10, 0, Math.PI * 2);
+      ctx.arc(pearlX, pearlY, 8.2, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#C92A2A';
-      ctx.lineWidth = 2.5;
+
+      ctx.fillStyle = '#FFFDF2';
       ctx.beginPath();
-      ctx.moveTo(-5, -55);
-      ctx.lineTo(-11, -63);
-      ctx.moveTo(5, -55);
-      ctx.lineTo(11, -63);
+      ctx.arc(pearlX, pearlY, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#F59F00';
+      ctx.lineWidth = 1.1;
       ctx.stroke();
 
-      // 点睛龙眸与口衔温润夜明珠
+      // 7. 威严昂首正统中华龙头（分叉鹿角 + 赤金火焰龙鬃 + 宽阔龙吻如意鼻 + 威牙 + 飘逸长龙须）
+      // 7a. 头顶一对分叉珊瑚金鹿角龙角（最高点严格对准 y = -61）
+      ctx.strokeStyle = '#D97706';
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      // 左龙角主干与分叉
+      ctx.moveTo(-4.5, -52.5);
+      ctx.quadraticCurveTo(-9.5, -57, -11.5, -60.8);
+      ctx.moveTo(-8.2, -56.5);
+      ctx.lineTo(-4.8, -59.8);
+      // 右龙角主干与分叉
+      ctx.moveTo(4.5, -52.5);
+      ctx.quadraticCurveTo(9.5, -57, 11.5, -60.8);
+      ctx.moveTo(8.2, -56.5);
+      ctx.lineTo(4.8, -59.8);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#FFF3BF';
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.moveTo(-5, -53);
+      ctx.lineTo(-11, -60.4);
+      ctx.moveTo(5, -53);
+      ctx.lineTo(11, -60.4);
+      ctx.stroke();
+
+      // 7b. 脑后两侧怒张的赤红鎏金火焰龙鬃与龙耳
+      ctx.fillStyle = '#C92A2A';
+      ctx.beginPath();
+      ctx.moveTo(-7, -51);
+      ctx.lineTo(-16.5, -54.5);
+      ctx.lineTo(-12.5, -48.5);
+      ctx.lineTo(-17.5, -46.5);
+      ctx.lineTo(-9.5, -44);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(7, -51);
+      ctx.lineTo(16.5, -54.5);
+      ctx.lineTo(12.5, -48.5);
+      ctx.lineTo(17.5, -46.5);
+      ctx.lineTo(9.5, -44);
+      ctx.closePath();
+      ctx.fill();
+
+      // 7c. 饱满龙额、颧骨与立体金龙头颅
+      const headG = ctx.createRadialGradient(-2, -50, 2, 0, -47, 13);
+      headG.addColorStop(0, '#FFF6CC');
+      headG.addColorStop(0.5, '#F5B82E');
+      headG.addColorStop(1, '#B8720A');
+      ctx.fillStyle = headG;
+      ctx.beginPath();
+      ctx.moveTo(-8.5, -52);
+      ctx.quadraticCurveTo(0, -56.5, 8.5, -52);
+      ctx.lineTo(10.5, -45.5);
+      ctx.quadraticCurveTo(7.5, -40.5, 0, -40.5);
+      ctx.quadraticCurveTo(-7.5, -40.5, -10.5, -45.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#7A4406';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+
+      // 7d. 威口微张：朱红龙口、上下纯白龙牙与下颌金髯
+      ctx.fillStyle = '#7A0E14';
+      drawRoundedRect(ctx, -5.8, -44.8, 11.6, 4.6, 2);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.moveTo(-4.2, -44.6);
+      ctx.lineTo(-3.1, -42.2);
+      ctx.lineTo(-2.0, -44.6);
+      ctx.moveTo(2.0, -44.6);
+      ctx.lineTo(3.1, -42.2);
+      ctx.lineTo(4.2, -44.6);
+      ctx.fill();
+
+      // 7e. 宽阔前突的立体龙吻与如意鼻头
+      ctx.fillStyle = '#FFD452';
+      drawRoundedRect(ctx, -6.8, -48.2, 13.6, 4.4, 2.2);
+      ctx.fill();
+      ctx.strokeStyle = '#9C5D0C';
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+      // 如意鼻孔
       ctx.fillStyle = '#59120E';
       ctx.beginPath();
-      ctx.arc(-3.5, -49, 1.8, 0, Math.PI * 2);
-      ctx.arc(3.5, -49, 1.8, 0, Math.PI * 2);
+      ctx.arc(-2.6, -46.2, 1.0, 0, Math.PI * 2);
+      ctx.arc(2.6, -46.2, 1.0, 0, Math.PI * 2);
       ctx.fill();
 
-      const pearlGlow = ctx.createRadialGradient(0, -36, 1, 0, -36, 7);
-      pearlGlow.addColorStop(0, '#FFFFFF');
-      pearlGlow.addColorStop(0.55, '#FFF3BF');
-      pearlGlow.addColorStop(1, '#F2B84B');
-      ctx.fillStyle = pearlGlow;
+      // 7f. 飞扬剑眉与炯炯有神的赤金威严龙目
+      ctx.strokeStyle = '#D92525';
+      ctx.lineWidth = 1.7;
       ctx.beginPath();
-      ctx.arc(0, -36, 5.0, 0, Math.PI * 2);
+      ctx.moveTo(-8.8, -51.8);
+      ctx.quadraticCurveTo(-5, -53.8, -2.0, -50.8);
+      ctx.moveTo(8.8, -51.8);
+      ctx.quadraticCurveTo(5, -53.8, 2.0, -50.8);
+      ctx.stroke();
+
+      ctx.fillStyle = '#FFFDF5';
+      ctx.beginPath();
+      ctx.ellipse(-4.6, -49.8, 2.3, 1.5, -0.2, 0, Math.PI * 2);
+      ctx.ellipse(4.6, -49.8, 2.3, 1.5, 0.2, 0, Math.PI * 2);
       ctx.fill();
+      ctx.fillStyle = '#B81414';
+      ctx.beginPath();
+      ctx.arc(-4.4, -49.8, 1.15, 0, Math.PI * 2);
+      ctx.arc(4.4, -49.8, 1.15, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 7g. 两侧随风飘逸的修长纯金龙须
+      const whiskerWave = Math.sin(timeSec * 3.8) * 1.6;
+      ctx.strokeStyle = '#FFE484';
+      ctx.lineWidth = 1.35;
+      ctx.beginPath();
+      ctx.moveTo(-6.2, -46.2);
+      ctx.bezierCurveTo(-14, -47.5, -18, -42 + whiskerWave, -21.5, -44.5 + whiskerWave);
+      ctx.moveTo(6.2, -46.2);
+      ctx.bezierCurveTo(14, -47.5, 18, -42 - whiskerWave, 21.5, -44.5 - whiskerWave);
+      ctx.stroke();
       break;
     }
 
@@ -953,12 +1209,16 @@ export function drawRingHalf(ctx, ring, part = 'full', timeSec = 0, screenOverri
 export function drawStageTarget(ctx, target, timeSec, overlappingRings = []) {
   if (target.captured && target.captureAnim >= 1) return;
 
+  const ghostAlpha = target.isGhost
+    ? (target.ghostSolid ? (target.ghostAlpha !== undefined ? target.ghostAlpha : 0.95) : 0.24)
+    : 1.0;
+
   const baseY = getTargetBaseY(target);
-  const topProj = drawPedestal(ctx, target, timeSec);
+  const topProj = drawPedestal(ctx, target, timeSec, ghostAlpha);
   const s = topProj.scale;
-  const pf = topProj.projFactor || 1.24;
-  // 严格按各向同性投影因子换算矢量绘制倍率（visualTopPx = height * 0.92），确保物理顶面 topY 与瓶盖顶端 1:1 像素重合！
-  const artBaseScale = s * (pf / 0.92);
+  const pf = topProj.projFactor || 1.30;
+  // 严格按各向同性投影因子与 STAGE_PRIZE_SCALE (1.28x) 换算绘制倍率，确保物理顶面 topY 与瓶盖顶端 1:1 像素重合！
+  const artBaseScale = s * (pf / 0.92) * STAGE_PRIZE_SCALE;
 
   // 为正在穿套该奖品的套圈先绘制底座圆环投影与「后半环 (π..2π)」
   const sortedRings = overlappingRings.length > 1
@@ -972,24 +1232,24 @@ export function drawStageTarget(ctx, target, timeSec, overlappingRings = []) {
 
   ctx.save();
 
-  // 传说/史诗/Boss 稀有聚光灯柱
+  // 镇摊重奖聚光暖灯柱
   if (target.rarity === 'legendary' || target.rarity === 'mythic' || target.isBoss) {
-    const beamG = ctx.createLinearGradient(topProj.x, topProj.y - 135 * s, topProj.x, topProj.y);
+    const beamG = ctx.createLinearGradient(topProj.x, topProj.y - 155 * s, topProj.x, topProj.y);
     beamG.addColorStop(0, 'rgba(255, 209, 102, 0)');
-    beamG.addColorStop(1, target.isBoss ? 'rgba(242, 184, 75, 0.22)' : 'rgba(255, 209, 102, 0.18)');
+    beamG.addColorStop(1, target.isBoss ? 'rgba(242, 184, 75, 0.24)' : 'rgba(255, 209, 102, 0.18)');
     ctx.fillStyle = beamG;
     ctx.beginPath();
-    ctx.moveTo(topProj.x - 12 * s, topProj.y - 135 * s);
-    ctx.lineTo(topProj.x + 12 * s, topProj.y - 135 * s);
-    ctx.lineTo(topProj.x + 30 * s, topProj.y);
-    ctx.lineTo(topProj.x - 30 * s, topProj.y);
+    ctx.moveTo(topProj.x - 15 * s, topProj.y - 155 * s);
+    ctx.lineTo(topProj.x + 15 * s, topProj.y - 155 * s);
+    ctx.lineTo(topProj.x + 38 * s, topProj.y);
+    ctx.lineTo(topProj.x - 38 * s, topProj.y);
     ctx.closePath();
     ctx.fill();
   }
 
-  // 全息闪烁幻影透明度处理
+  // 皮影明暗走马灯统一透明度
   if (target.isGhost) {
-    ctx.globalAlpha = target.ghostSolid ? 0.94 : 0.24;
+    ctx.globalAlpha = ghostAlpha;
   }
 
   // 捕获入袋升空渐隐动画
@@ -997,7 +1257,7 @@ export function drawStageTarget(ctx, target, timeSec, overlappingRings = []) {
   let extraScale = 1;
   if (target.captured) {
     const p = Math.min(1, target.captureAnim || 0);
-    liftY = -42 * p * s;
+    liftY = -46 * p * s;
     extraScale = 1 + 0.22 * Math.sin(p * Math.PI);
     ctx.globalAlpha *= (1 - p);
   }
@@ -1048,20 +1308,21 @@ export function drawStageTarget(ctx, target, timeSec, overlappingRings = []) {
     drawRingHalf(ctx, r, 'front', timeSec);
   }
 
-  // 地摊黄纸红字分值小贴签
+  // 地摊黄纸红字分值小贴签（皮影虚影态同步半透明）
   if (!target.captured) {
     ctx.save();
-    const labelY = topProj.y + 13.5 * s;
+    ctx.globalAlpha = ghostAlpha;
+    const labelY = topProj.y + 15 * s;
     const scoreVal = target.baseScore * (target.pedestalMultiplier || 1);
     const txt = target.isHazard ? `${scoreVal}` : `+${scoreVal}`;
-    ctx.font = `bold ${Math.max(9.5, Math.round(11.5 * s))}px sans-serif`;
+    ctx.font = `bold ${Math.max(10, Math.round(12.2 * s))}px sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = target.isHazard ? 'rgba(68, 18, 16, 0.9)' : 'rgba(250, 236, 198, 0.93)';
-    drawRoundedRect(ctx, topProj.x - 19 * s, labelY - 6.5 * s, 38 * s, 13 * s, 3 * s);
+    ctx.fillStyle = target.isHazard ? 'rgba(68, 18, 16, 0.9)' : 'rgba(250, 236, 198, 0.94)';
+    drawRoundedRect(ctx, topProj.x - 21 * s, labelY - 7 * s, 42 * s, 14 * s, 3.2 * s);
     ctx.fill();
     ctx.strokeStyle = target.isHazard ? '#E03131' : '#B07D3C';
-    ctx.lineWidth = 0.8;
+    ctx.lineWidth = 0.85;
     ctx.stroke();
     ctx.fillStyle = target.isHazard ? '#FFD8D8' : (target.pedestalMultiplier > 1 ? '#B81D1D' : '#4A2511');
     ctx.fillText(txt, topProj.x, labelY);

@@ -256,7 +256,7 @@ export class GameProfileStore {
     }
 
     if (this.profile.coins < skin.cost) {
-      return { ok: false, reason: '霓虹币不足' };
+      return { ok: false, reason: '铜钱不足' };
     }
 
     this.profile.coins -= skin.cost;
@@ -268,9 +268,9 @@ export class GameProfileStore {
 
   buyItem(itemId) {
     const meta = ACTIVE_ITEMS[itemId];
-    if (!meta) return { ok: false, reason: '未知道具' };
+    if (!meta) return { ok: false, reason: '未知法宝' };
     if (this.profile.coins < meta.cost) {
-      return { ok: false, reason: '霓虹币不足' };
+      return { ok: false, reason: '铜钱不足' };
     }
     this.profile.coins -= meta.cost;
     this.profile.items[itemId] = (this.profile.items[itemId] || 0) + 1;

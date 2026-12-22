@@ -4,6 +4,7 @@ import {
   screenToWorldAtNearPlane,
   getBoothSurfaceHeight,
   getTargetBaseY,
+  filterValidMultiCatchHits,
   isRingPendingCatch,
   projectWorldToScreen,
   computeReleaseQuality,
@@ -39,7 +40,8 @@ export class NeonRingTossGame {
     this.uiState = {
       leaderboardTab: 'campaign',
       codexTab: 'prizes',
-      selectedPrizeId: 'cyber_dragon'
+      selectedPrizeId: 'cyber_dragon',
+      showItemHelp: false
     };
 
     this.timeSec = 0;
@@ -245,6 +247,18 @@ export class NeonRingTossGame {
 
   handlePointerDown(pt) {
     this.audio.unlock();
+
+    // 法宝说明弹窗打开时优先响应弹窗区域，严禁穿透到底层误触发拉弓投圈
+    if (this.uiState.showItemHelp) {
+      const modalHit = this.ui.findRegionAt(pt.x, pt.y);
+      if (modalHit) {
+        this.handleRegionAction(modalHit);
+      } else {
+        this.uiState.showItemHelp = false;
+      }
+      return;
+    }
+
     const hit = this.ui.findRegionAt(pt.x, pt.y);
     if (hit) {
       this.handleRegionAction(hit);
@@ -292,7 +306,23 @@ export class NeonRingTossGame {
 
   handleRegionAction(region) {
     const { id } = region;
+
+    if (id === 'noop_modal_card') {
+      return;
+    }
+
     this.audio.playUiClick();
+
+    if (id === 'open_item_help') {
+      this.state.aiming = false;
+      this.uiState.showItemHelp = true;
+      return;
+    }
+
+    if (id === 'close_item_help') {
+      this.uiState.showItemHelp = false;
+      return;
+    }
 
     if (id === 'toggle_mute') {
       const muted = this.audio.toggleMuted();
@@ -302,6 +332,7 @@ export class NeonRingTossGame {
     }
 
     if (id === 'back_home' || id === 'exit_stage') {
+      this.uiState.showItemHelp = false;
       this.effects.clearGameplayEffects();
       this.scene = 'home';
       return;
@@ -421,9 +452,9 @@ export class NeonRingTossGame {
         const bought = this.store.buyItem(itemId);
         if (bought.ok) {
           this.state.activeItemFlags[itemId] = true;
-          this.effects.pushToast('已即时购入并激活道具!', '', '#FFD166');
+          this.effects.pushToast('已用铜钱添置并启用该法宝!', '', '#FFD166');
         } else {
-          this.effects.pushToast('道具库存为 0 且霓虹币不足', '', '#FF5C77');
+          this.effects.pushToast('法宝已用完且铜钱不足', '', '#FF5C77');
         }
       }
       return;
@@ -614,6 +645,9 @@ export class NeonRingTossGame {
       }
 
       if (unshieldedHits.length === 0 && brokeAnyShield) {
+        for (const hit of res.hits) {
+          if (hit.target.isGhost) hit.target.ghostLocked = false;
+        }
         this.state.combo += 1;
         this.state.bestSessionCombo = Math.max(this.state.bestSessionCombo, this.state.combo);
         const firstTgt = res.hits[0].target;
@@ -625,18 +659,23 @@ export class NeonRingTossGame {
         return;
       }
 
-      // 锁定待捕获目标，开启真实穿套滑落物理动画
-      const primary = unshieldedHits[0].target;
-      for (const h of unshieldedHits) {
+      // 二次刚性圆环双套几何复核，确保常规单奖品绝不误判为双套
+      const verifiedHits = filterValidMultiCatchHits(ring, unshieldedHits);
+      const primary = verifiedHits[0].target;
+      for (const h of verifiedHits) {
         h.target.pendingCatch = true;
+        if (h.target.isGhost) {
+          h.target.ghostLocked = true;
+          h.target.ghostSolid = true;
+        }
         h.target.hitTiltVel = (ring.x >= h.target.x ? -1 : 1) * (res.outcome === 'swish' ? 2.0 : 4.8);
       }
 
       ring.caughtTarget = primary;
       ring.pendingOutcome = {
         outcome: res.outcome,
-        hits: unshieldedHits,
-        multiCatch: unshieldedHits.length >= 2
+        hits: verifiedHits,
+        multiCatch: verifiedHits.length >= 2
       };
 
       const baseY = getTargetBaseY(primary);
@@ -702,11 +741,7 @@ export class NeonRingTossGame {
       this.state.combo = 0;
       this.audio.playRimBounce();
       this.adapter.vibrate('light');
-      this.effects.spawnSparks(proj.x, proj.y, '#FFD166', 12);
-      this.effects.spawnFloatingText(proj.x, proj.y - 14, b.hitSide ? '💥 撞瓶身弹开!' : '💥 磕瓶口弹开!', {
-        color: '#FF9F1C',
-        size: 16
-      });
+      this.effects.spawnSparks(proj.x, proj.y, '#FFD166', 10);
       return;
     }
 
@@ -1033,6 +1068,10 @@ export class NeonRingTossGame {
       combo: this.scene === 'playing' ? this.state.combo : 0,
       viewWidth: this.viewport.width
     });
+
+    if (this.uiState.showItemHelp) {
+      this.ui.renderItemHelpModal(ctx, this, this.timeSec);
+    }
 
     ctx.restore();
   }

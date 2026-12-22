@@ -1,7 +1,7 @@
 {
   "name": "neon-ring-toss",
   "version": "1.0.0",
-  "description": "霓虹套圈王 (Neon Ring Toss) — 纯 Canvas 2D 国潮赛博夜市套圈小游戏（支持 Web 与微信小游戏无缝迁移）",
+  "description": "老街套圈王 — 古街庙会民俗套圈游戏",
   "type": "module",
   "scripts": {
     "start": "node scripts/preview-server.mjs",

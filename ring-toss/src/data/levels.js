@@ -15,11 +15,11 @@ export const CAMPAIGN_LEVELS = [
     starThresholds: [420, 760, 1120],
     coinReward: 55,
     targets: [
-      { prizeId: 'rubber_duck', x: -95, z: 0.28 },
+      { prizeId: 'rubber_duck', x: -108, z: 0.28 },
       { prizeId: 'neon_cola', x: 0, z: 0.28 },
-      { prizeId: 'rubber_duck', x: 95, z: 0.28 },
-      { prizeId: 'lucky_cat', x: -62, z: 0.54 },
-      { prizeId: 'lucky_cat', x: 62, z: 0.54 },
+      { prizeId: 'rubber_duck', x: 108, z: 0.28 },
+      { prizeId: 'lucky_cat', x: -72, z: 0.54 },
+      { prizeId: 'lucky_cat', x: 72, z: 0.54 },
       { prizeId: 'astronaut', x: 0, z: 0.78 }
     ]
   },
@@ -34,13 +34,13 @@ export const CAMPAIGN_LEVELS = [
     starThresholds: [560, 960, 1380],
     coinReward: 65,
     targets: [
-      { prizeId: 'neon_cola', x: -110, z: 0.28, pedestalHeight: 16 },
+      { prizeId: 'neon_cola', x: -116, z: 0.28, pedestalHeight: 16 },
       { prizeId: 'rubber_duck', x: 0, z: 0.26, pedestalHeight: 0 },
-      { prizeId: 'neon_cola', x: 110, z: 0.28, pedestalHeight: 16 },
-      { prizeId: 'crystal_orb', x: -72, z: 0.54, pedestalHeight: 24 },
-      { prizeId: 'lucky_cat', x: 72, z: 0.54, pedestalHeight: 12 },
-      { prizeId: 'astronaut', x: -45, z: 0.78, pedestalHeight: 30 },
-      { prizeId: 'crystal_orb', x: 45, z: 0.78, pedestalHeight: 30 }
+      { prizeId: 'neon_cola', x: 116, z: 0.28, pedestalHeight: 16 },
+      { prizeId: 'crystal_orb', x: -80, z: 0.54, pedestalHeight: 24 },
+      { prizeId: 'lucky_cat', x: 80, z: 0.54, pedestalHeight: 12 },
+      { prizeId: 'astronaut', x: -56, z: 0.78, pedestalHeight: 28 },
+      { prizeId: 'crystal_orb', x: 56, z: 0.78, pedestalHeight: 28 }
     ]
   },
   {
@@ -54,13 +54,13 @@ export const CAMPAIGN_LEVELS = [
     starThresholds: [780, 1320, 1880],
     coinReward: 75,
     targets: [
-      { prizeId: 'rubber_duck', x: -105, z: 0.28 },
+      { prizeId: 'rubber_duck', x: -112, z: 0.28 },
       { prizeId: 'lucky_cat', x: 0, z: 0.28, pedestalMultiplier: 2, pedestalHeight: 12 },
-      { prizeId: 'rubber_duck', x: 105, z: 0.28 },
-      { prizeId: 'astronaut', x: -82, z: 0.54, pedestalHeight: 18 },
+      { prizeId: 'rubber_duck', x: 112, z: 0.28 },
+      { prizeId: 'astronaut', x: -92, z: 0.54, pedestalHeight: 18 },
       { prizeId: 'energy_star', x: 0, z: 0.52 },
-      { prizeId: 'crystal_orb', x: 82, z: 0.54, pedestalHeight: 18 },
-      { prizeId: 'retro_handheld', x: 0, z: 0.80, pedestalMultiplier: 2, pedestalHeight: 26 }
+      { prizeId: 'crystal_orb', x: 92, z: 0.54, pedestalHeight: 18 },
+      { prizeId: 'retro_handheld', x: 0, z: 0.80, pedestalMultiplier: 2, pedestalHeight: 24 }
     ]
   },
   {
@@ -74,12 +74,12 @@ export const CAMPAIGN_LEVELS = [
     starThresholds: [920, 1480, 2080],
     coinReward: 85,
     targets: [
-      { prizeId: 'neon_cola', x: -85, z: 0.28, moveAmp: 42, moveSpeed: 1.5, movePhase: 0 },
-      { prizeId: 'neon_cola', x: 85, z: 0.28, moveAmp: 42, moveSpeed: 1.5, movePhase: Math.PI },
-      { prizeId: 'mystery_box', x: -65, z: 0.54, moveAmp: 55, moveSpeed: 1.9, movePhase: 0.6 },
-      { prizeId: 'lucky_cat', x: 65, z: 0.54, moveAmp: 55, moveSpeed: 1.9, movePhase: 3.7 },
-      { prizeId: 'retro_handheld', x: -55, z: 0.80, pedestalHeight: 20, moveAmp: 36, moveSpeed: 1.4, movePhase: 1.2 },
-      { prizeId: 'cyber_lantern', x: 55, z: 0.80, pedestalMultiplier: 2, pedestalHeight: 20, moveAmp: 36, moveSpeed: 1.4, movePhase: 4.3 }
+      { prizeId: 'neon_cola', x: -92, z: 0.28, moveAmp: 40, moveSpeed: 1.5, movePhase: 0 },
+      { prizeId: 'neon_cola', x: 92, z: 0.28, moveAmp: 40, moveSpeed: 1.5, movePhase: Math.PI },
+      { prizeId: 'mystery_box', x: -72, z: 0.54, moveAmp: 50, moveSpeed: 1.9, movePhase: 0.6 },
+      { prizeId: 'lucky_cat', x: 72, z: 0.54, moveAmp: 50, moveSpeed: 1.9, movePhase: 3.7 },
+      { prizeId: 'retro_handheld', x: -62, z: 0.80, pedestalHeight: 20, moveAmp: 34, moveSpeed: 1.4, movePhase: 1.2 },
+      { prizeId: 'cyber_lantern', x: 62, z: 0.80, pedestalMultiplier: 2, pedestalHeight: 20, moveAmp: 34, moveSpeed: 1.4, movePhase: 4.3 }
     ]
   },
   {
@@ -93,14 +93,14 @@ export const CAMPAIGN_LEVELS = [
     starThresholds: [1020, 1650, 2320],
     coinReward: 95,
     targets: [
-      { prizeId: 'lucky_cat', x: -95, z: 0.28 },
+      { prizeId: 'lucky_cat', x: -106, z: 0.28 },
       { prizeId: 'energy_star', x: 0, z: 0.28 },
-      { prizeId: 'lucky_cat', x: 95, z: 0.28 },
-      { prizeId: 'crystal_orb', x: -80, z: 0.54, pedestalHeight: 16 },
+      { prizeId: 'lucky_cat', x: 106, z: 0.28 },
+      { prizeId: 'crystal_orb', x: -90, z: 0.54, pedestalHeight: 16 },
       { prizeId: 'mystery_box', x: 0, z: 0.54, pedestalMultiplier: 2, pedestalHeight: 14 },
-      { prizeId: 'astronaut', x: 80, z: 0.54, pedestalHeight: 16 },
-      { prizeId: 'cyber_lantern', x: -50, z: 0.80, pedestalHeight: 24 },
-      { prizeId: 'golden_trophy', x: 50, z: 0.80, pedestalHeight: 24 }
+      { prizeId: 'astronaut', x: 90, z: 0.54, pedestalHeight: 16 },
+      { prizeId: 'cyber_lantern', x: -58, z: 0.80, pedestalHeight: 24 },
+      { prizeId: 'golden_trophy', x: 58, z: 0.80, pedestalHeight: 24 }
     ]
   },
   {
@@ -114,14 +114,14 @@ export const CAMPAIGN_LEVELS = [
     starThresholds: [1120, 1820, 2560],
     coinReward: 105,
     targets: [
-      { prizeId: 'mystery_box', x: -100, z: 0.28 },
-      { prizeId: 'bomb_peg', x: -32, z: 0.30 },
-      { prizeId: 'bomb_peg', x: 32, z: 0.30 },
-      { prizeId: 'mystery_box', x: 100, z: 0.28 },
-      { prizeId: 'retro_handheld', x: -85, z: 0.55, pedestalMultiplier: 2, moveAmp: 34, moveSpeed: 1.7, movePhase: 0 },
-      { prizeId: 'bomb_peg', x: 0, z: 0.55, moveAmp: 40, moveSpeed: 2.1, movePhase: 1.5 },
-      { prizeId: 'cyber_lantern', x: 85, z: 0.55, pedestalMultiplier: 2, moveAmp: 34, moveSpeed: 1.7, movePhase: 3.1 },
-      { prizeId: 'golden_trophy', x: 0, z: 0.82, pedestalMultiplier: 2, pedestalHeight: 26 }
+      { prizeId: 'mystery_box', x: -112, z: 0.28 },
+      { prizeId: 'bomb_peg', x: -38, z: 0.30 },
+      { prizeId: 'bomb_peg', x: 38, z: 0.30 },
+      { prizeId: 'mystery_box', x: 112, z: 0.28 },
+      { prizeId: 'retro_handheld', x: -94, z: 0.55, pedestalMultiplier: 2, moveAmp: 30, moveSpeed: 1.7, movePhase: 0 },
+      { prizeId: 'bomb_peg', x: 0, z: 0.55, moveAmp: 34, moveSpeed: 2.1, movePhase: 1.5 },
+      { prizeId: 'cyber_lantern', x: 94, z: 0.55, pedestalMultiplier: 2, moveAmp: 30, moveSpeed: 1.7, movePhase: 3.1 },
+      { prizeId: 'golden_trophy', x: 0, z: 0.82, pedestalMultiplier: 2, pedestalHeight: 24 }
     ]
   },
   {
@@ -135,13 +135,13 @@ export const CAMPAIGN_LEVELS = [
     starThresholds: [1280, 2060, 2880],
     coinReward: 120,
     targets: [
-      { prizeId: 'energy_star', x: -95, z: 0.28 },
+      { prizeId: 'energy_star', x: -106, z: 0.28 },
       { prizeId: 'lucky_cat', x: 0, z: 0.28, pedestalMultiplier: 2 },
-      { prizeId: 'mystery_box', x: 95, z: 0.28 },
-      { prizeId: 'cyber_lantern', x: -75, z: 0.54, shieldHp: 1, pedestalHeight: 16 },
+      { prizeId: 'mystery_box', x: 106, z: 0.28 },
+      { prizeId: 'cyber_lantern', x: -86, z: 0.54, shieldHp: 1, pedestalHeight: 16 },
       { prizeId: 'bomb_peg', x: 0, z: 0.52 },
-      { prizeId: 'retro_handheld', x: 75, z: 0.54, shieldHp: 1, pedestalHeight: 16 },
-      { prizeId: 'golden_trophy', x: 0, z: 0.80, shieldHp: 1, pedestalMultiplier: 2, pedestalHeight: 28 }
+      { prizeId: 'retro_handheld', x: 86, z: 0.54, shieldHp: 1, pedestalHeight: 16 },
+      { prizeId: 'golden_trophy', x: 0, z: 0.80, shieldHp: 1, pedestalMultiplier: 2, pedestalHeight: 24 }
     ]
   },
   {
@@ -155,14 +155,14 @@ export const CAMPAIGN_LEVELS = [
     starThresholds: [1420, 2280, 3180],
     coinReward: 135,
     targets: [
-      { prizeId: 'hourglass', x: -100, z: 0.28, moveAmp: 28, moveSpeed: 2.0, movePhase: 0 },
+      { prizeId: 'hourglass', x: -108, z: 0.28, moveAmp: 24, moveSpeed: 2.0, movePhase: 0 },
       { prizeId: 'astronaut', x: 0, z: 0.28, pedestalMultiplier: 2 },
-      { prizeId: 'hourglass', x: 100, z: 0.28, moveAmp: 28, moveSpeed: 2.0, movePhase: 3.1 },
-      { prizeId: 'retro_handheld', x: -80, z: 0.54, moveAmp: 46, moveSpeed: 2.2, movePhase: 0.8 },
+      { prizeId: 'hourglass', x: 108, z: 0.28, moveAmp: 24, moveSpeed: 2.0, movePhase: 3.1 },
+      { prizeId: 'retro_handheld', x: -88, z: 0.54, moveAmp: 40, moveSpeed: 2.2, movePhase: 0.8 },
       { prizeId: 'energy_star', x: 0, z: 0.54 },
-      { prizeId: 'cyber_lantern', x: 80, z: 0.54, moveAmp: 46, moveSpeed: 2.2, movePhase: 3.9 },
-      { prizeId: 'golden_trophy', x: -52, z: 0.80, pedestalMultiplier: 2, pedestalHeight: 22 },
-      { prizeId: 'golden_trophy', x: 52, z: 0.80, pedestalHeight: 22 }
+      { prizeId: 'cyber_lantern', x: 88, z: 0.54, moveAmp: 40, moveSpeed: 2.2, movePhase: 3.9 },
+      { prizeId: 'golden_trophy', x: -58, z: 0.80, pedestalMultiplier: 2, pedestalHeight: 22 },
+      { prizeId: 'golden_trophy', x: 58, z: 0.80, pedestalHeight: 22 }
     ]
   },
   {
@@ -176,36 +176,36 @@ export const CAMPAIGN_LEVELS = [
     starThresholds: [1580, 2520, 3480],
     coinReward: 150,
     targets: [
-      { prizeId: 'mystery_box', x: -95, z: 0.28, isGhost: true, ghostPeriod: 3.2, ghostOffset: 0 },
+      { prizeId: 'mystery_box', x: -106, z: 0.28, isGhost: true, ghostPeriod: 3.2, ghostOffset: 0 },
       { prizeId: 'energy_star', x: 0, z: 0.28 },
-      { prizeId: 'mystery_box', x: 95, z: 0.28, isGhost: true, ghostPeriod: 3.2, ghostOffset: 1.6 },
-      { prizeId: 'cyber_lantern', x: -78, z: 0.54, isGhost: true, ghostPeriod: 3.6, ghostOffset: 0.5, pedestalMultiplier: 2 },
+      { prizeId: 'mystery_box', x: 106, z: 0.28, isGhost: true, ghostPeriod: 3.2, ghostOffset: 1.6 },
+      { prizeId: 'cyber_lantern', x: -88, z: 0.54, isGhost: true, ghostPeriod: 3.6, ghostOffset: 0.5, pedestalMultiplier: 2 },
       { prizeId: 'bomb_peg', x: 0, z: 0.54 },
-      { prizeId: 'retro_handheld', x: 78, z: 0.54, isGhost: true, ghostPeriod: 3.6, ghostOffset: 2.3, pedestalMultiplier: 2 },
-      { prizeId: 'golden_trophy', x: -48, z: 0.80, shieldHp: 1, pedestalHeight: 24 },
-      { prizeId: 'golden_trophy', x: 48, z: 0.80, isGhost: true, ghostPeriod: 4.0, ghostOffset: 1.0, pedestalMultiplier: 2, pedestalHeight: 24 }
+      { prizeId: 'retro_handheld', x: 88, z: 0.54, isGhost: true, ghostPeriod: 3.6, ghostOffset: 2.3, pedestalMultiplier: 2 },
+      { prizeId: 'golden_trophy', x: -58, z: 0.80, shieldHp: 1, pedestalHeight: 24 },
+      { prizeId: 'golden_trophy', x: 58, z: 0.80, isGhost: true, ghostPeriod: 4.0, ghostOffset: 1.0, pedestalMultiplier: 2, pedestalHeight: 24 }
     ]
   },
   {
     id: 10,
     name: '决战纯金祥龙',
-    subtitle: '压轴镇摊之宝登场！破开防护罩绕过仙人掌，抱走纯金祥龙',
-    mechanicTag: '镇摊之宝',
+    subtitle: '压轴镇摊瑞兽登场！破开防尘罩绕过仙人掌，抱走五爪金龙',
+    mechanicTag: '镇摊瑞兽',
     rings: 15,
     timeLimit: 75,
     windRange: [-2.5, 2.5],
     starThresholds: [1950, 3150, 4450],
     coinReward: 220,
     targets: [
-      { prizeId: 'energy_star', x: -108, z: 0.28 },
+      { prizeId: 'energy_star', x: -112, z: 0.28 },
       { prizeId: 'hourglass', x: 0, z: 0.28 },
-      { prizeId: 'mystery_box', x: 108, z: 0.28 },
-      { prizeId: 'bomb_peg', x: -78, z: 0.52, moveAmp: 48, moveSpeed: 2.3, movePhase: 0 },
-      { prizeId: 'golden_trophy', x: 0, z: 0.52, pedestalMultiplier: 2, pedestalHeight: 18, moveAmp: 54, moveSpeed: 1.8, movePhase: 1.6 },
-      { prizeId: 'bomb_peg', x: 78, z: 0.52, moveAmp: 48, moveSpeed: 2.3, movePhase: 3.14 },
-      { prizeId: 'cyber_lantern', x: -102, z: 0.76, pedestalMultiplier: 2, pedestalHeight: 22 },
-      { prizeId: 'cyber_dragon', x: 0, z: 0.78, shieldHp: 1, pedestalMultiplier: 2, pedestalHeight: 30, moveAmp: 62, moveSpeed: 1.55, movePhase: 0.4 },
-      { prizeId: 'cyber_lantern', x: 102, z: 0.76, pedestalMultiplier: 2, pedestalHeight: 22 }
+      { prizeId: 'mystery_box', x: 112, z: 0.28 },
+      { prizeId: 'bomb_peg', x: -86, z: 0.52, moveAmp: 42, moveSpeed: 2.3, movePhase: 0 },
+      { prizeId: 'golden_trophy', x: 0, z: 0.52, pedestalMultiplier: 2, pedestalHeight: 16, moveAmp: 46, moveSpeed: 1.8, movePhase: 1.6 },
+      { prizeId: 'bomb_peg', x: 86, z: 0.52, moveAmp: 42, moveSpeed: 2.3, movePhase: 3.14 },
+      { prizeId: 'cyber_lantern', x: -122, z: 0.76, pedestalMultiplier: 2, pedestalHeight: 16 },
+      { prizeId: 'cyber_dragon', x: 0, z: 0.77, shieldHp: 1, pedestalMultiplier: 2, pedestalHeight: 14, moveAmp: 42, moveSpeed: 1.55, movePhase: 0.1 },
+      { prizeId: 'cyber_lantern', x: 122, z: 0.76, pedestalMultiplier: 2, pedestalHeight: 16 }
     ]
   }
 ];
@@ -245,6 +245,8 @@ export function instantiateTarget(spec, idx = 0) {
     ghostPeriod: spec.ghostPeriod || 3.4,
     ghostOffset: spec.ghostOffset || 0,
     ghostSolid: true,
+    ghostLocked: false,
+    ghostAlpha: 1.0,
     phase: idx * 0.7,
     hitTilt: 0,
     hitTiltVel: 0,
@@ -270,9 +272,9 @@ export function generateEndlessWave(wave = 1) {
   const frontPool = ['rubber_duck', 'neon_cola', 'lucky_cat', 'mystery_box', 'energy_star'];
   specs.push({
     prizeId: frontPool[wave % frontPool.length],
-    x: -98,
+    x: -108,
     z: 0.28,
-    moveAmp: wave >= 3 ? 26 : 0,
+    moveAmp: wave >= 3 ? 24 : 0,
     moveSpeed
   });
   specs.push({
@@ -283,9 +285,9 @@ export function generateEndlessWave(wave = 1) {
   });
   specs.push({
     prizeId: frontPool[(wave + 2) % frontPool.length],
-    x: 98,
+    x: 108,
     z: 0.28,
-    moveAmp: wave >= 3 ? 26 : 0,
+    moveAmp: wave >= 3 ? 24 : 0,
     moveSpeed,
     movePhase: Math.PI
   });
@@ -294,10 +296,10 @@ export function generateEndlessWave(wave = 1) {
   const midPool = ['astronaut', 'crystal_orb', 'retro_handheld', 'cyber_lantern'];
   specs.push({
     prizeId: midPool[wave % midPool.length],
-    x: -76,
+    x: -88,
     z: 0.54,
     pedestalHeight: 16,
-    moveAmp: wave >= 2 ? 42 : 0,
+    moveAmp: wave >= 2 ? 38 : 0,
     moveSpeed,
     shieldHp: wave >= 4 && wave % 2 === 0 ? 1 : 0
   });
@@ -306,18 +308,18 @@ export function generateEndlessWave(wave = 1) {
       prizeId: 'bomb_peg',
       x: 0,
       z: 0.53,
-      moveAmp: wave >= 5 ? 36 : 0,
+      moveAmp: wave >= 5 ? 32 : 0,
       moveSpeed: moveSpeed * 1.1,
       movePhase: 1.5
     });
   }
   specs.push({
     prizeId: midPool[(wave + 1) % midPool.length],
-    x: 76,
+    x: 88,
     z: 0.54,
     pedestalHeight: 16,
     pedestalMultiplier: wave >= 3 ? 2 : 1,
-    moveAmp: wave >= 2 ? 42 : 0,
+    moveAmp: wave >= 2 ? 38 : 0,
     moveSpeed,
     movePhase: 2.8,
     isGhost: wave >= 6,
@@ -329,27 +331,27 @@ export function generateEndlessWave(wave = 1) {
     specs.push({
       prizeId: 'cyber_dragon',
       x: 0,
-      z: 0.79,
+      z: 0.77,
       shieldHp: 1,
       pedestalMultiplier: 2,
-      pedestalHeight: 28,
-      moveAmp: 58,
+      pedestalHeight: 14,
+      moveAmp: 44,
       moveSpeed: 1.65
     });
   } else {
     specs.push({
       prizeId: 'golden_trophy',
-      x: -48,
+      x: -58,
       z: 0.80,
-      pedestalHeight: 24,
+      pedestalHeight: 22,
       pedestalMultiplier: wave >= 4 ? 2 : 1,
       shieldHp: wave >= 5 ? 1 : 0
     });
     specs.push({
       prizeId: wave >= 2 ? 'cyber_lantern' : 'astronaut',
-      x: 48,
+      x: 58,
       z: 0.80,
-      pedestalHeight: 24,
+      pedestalHeight: 22,
       isGhost: wave >= 4 && wave % 2 === 1,
       ghostPeriod: 3.6
     });
@@ -409,9 +411,26 @@ export function updateStageEnvironment(env, dt, difficultyId = null) {
       t.x = t.originX + Math.sin(env.elapsed * t.moveSpeed + t.movePhase) * t.moveAmp;
     }
     if (t.isGhost) {
-      const cycle = ((env.elapsed + t.ghostOffset) % t.ghostPeriod) / t.ghostPeriod;
-      // 65% 时间处于实体可捕获态，35% 时间处于虚化态
-      t.ghostSolid = cycle < 0.65;
+      // 一旦套圈已穿顶锁定或进入挂脖/滑落捕获阶段，强制锁定为实体态，防止圈挂在半空时奖品突变为虚影！
+      if (t.pendingCatch || t.ghostLocked) {
+        t.ghostSolid = true;
+        t.ghostAlpha = 1.0;
+      } else {
+        const cycle = ((env.elapsed + t.ghostOffset) % t.ghostPeriod) / t.ghostPeriod;
+        // 65% 时间处于实体可捕获态，35% 时间处于皮影虚化态，并在切换边缘提供柔和呼吸过渡
+        t.ghostSolid = cycle < 0.65;
+        if (cycle < 0.56) {
+          t.ghostAlpha = 0.96;
+        } else if (cycle < 0.65) {
+          const fadeOut = (cycle - 0.56) / 0.09;
+          t.ghostAlpha = 0.96 - fadeOut * 0.34;
+        } else if (cycle < 0.93) {
+          t.ghostAlpha = 0.25;
+        } else {
+          const fadeIn = (cycle - 0.93) / 0.07;
+          t.ghostAlpha = 0.25 + fadeIn * 0.45;
+        }
+      }
     }
   }
 }

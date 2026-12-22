@@ -41,8 +41,7 @@ export function buildWeChatMiniGame() {
 
   const chunks = [
     `/**`,
-    ` * 《霓虹套圈王 (Neon Ring Toss)》— 微信小游戏无 DOM 纯 Canvas 2D 构建产物`,
-    ` * 由 scripts/build-wx.mjs 自动打包生成`,
+    ` * 《老街套圈王》小游戏运行包`,
     ` */`,
     `(function () {`,
     `  'use strict';`,
@@ -57,10 +56,10 @@ export function buildWeChatMiniGame() {
   }
 
   chunks.push(`
-  // 启动微信小游戏主循环
   if (typeof wx !== 'undefined' && typeof wx.createCanvas === 'function') {
     const adapter = createWxAdapter(wx);
     const game = new NeonRingTossGame(adapter);
+    game.startCampaignLevel(game.store.profile.unlockedLevel || 1);
     game.start();
     globalThis.__NEON_RING_TOSS_WX__ = game;
   }
@@ -86,7 +85,7 @@ export function buildWeChatMiniGame() {
 
   // 生成标准微信开发者工具 project.config.json
   const projectConfig = {
-    description: '霓虹套圈王 (Neon Ring Toss) 微信小游戏工程',
+    description: '老街套圈王',
     setting: {
       urlCheck: false,
       es6: true,

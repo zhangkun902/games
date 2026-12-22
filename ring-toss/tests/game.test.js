@@ -43,6 +43,7 @@ import {
 import { createMemoryAdapter } from '../src/platform/index.js';
 import { GameProfileStore } from '../src/state/storage.js';
 import { NeonRingTossGame } from '../src/game.js';
+import { bootstrapNeonRingToss } from '../src/main.js';
 import { buildWeChatMiniGame } from '../scripts/build-wx.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -561,6 +562,7 @@ test('WeChat Mini Game build-wx export has zero DOM references and boots in mock
   assert.ok(rafCallback, 'Main loop should schedule animation frame');
 
   // Step a couple frames across scenes to verify zero runtime exceptions in wx mode
+  assert.equal(sandbox.__NEON_RING_TOSS_WX__.scene, 'playing', 'wx boot should directly enter playing scene');
   rafCallback(16);
   sandbox.__NEON_RING_TOSS_WX__.startCampaignLevel(10);
   rafCallback(32);
@@ -568,3 +570,88 @@ test('WeChat Mini Game build-wx export has zero DOM references and boots in mock
   rafCallback(48);
   sandbox.__NEON_RING_TOSS_WX__.stop();
 });
+
+test('Regression suite: Giant Ring single-target accuracy, Ghost lock-on, silent rim bounce, Item Help modal, and direct boot', () => {
+  // 1. Giant Ring aimed across aligned front & mid row targets must ONLY catch 1 target (never false double-catch)
+  const game = new NeonRingTossGame(createMemoryAdapter());
+  game.startCampaignLevel(3); // Level 3 has targets aligned at x=0 across z=0.28, z=0.52, z=0.80
+  game.state.activeItemFlags.giant_ring = true;
+  const midTarget = game.state.env.targets.find((t) => t.x === 0 && Math.abs(t.z - 0.52) < 0.05);
+  const giantThrow = game.tossAtWorld(midTarget.x, midTarget.z, { perfect: true });
+  while (isRingPendingCatch(giantThrow)) {
+    game.update(0.016);
+  }
+  const capturedList = game.state.env.targets.filter((t) => t.captured);
+  assert.equal(capturedList.length, 1, 'Giant Ring on standard stage spacing must catch exactly 1 prize, never 2');
+  assert.equal(game.store.profile.multiCatchCount, 0);
+
+  // 2. Shadow-puppet (isGhost) target stays 100% solid once ring enters its top, even across ghostPeriod vanish phase
+  const ghostGame = new NeonRingTossGame(createMemoryAdapter());
+  ghostGame.startCampaignLevel(9);
+  ghostGame.state.env.wind = 0;
+  ghostGame.state.env.windRange = [0, 0];
+  const ghostBag = ghostGame.state.env.targets.find((t) => t.isGhost && !t.shieldHp);
+  // Position elapsed right before 0.65 vanish threshold so ring enters while solid, then time crosses >0.65 during neck_hang/slide
+  ghostBag.ghostOffset = 0;
+  ghostBag.ghostPeriod = 3.2;
+  ghostGame.state.env.elapsed = 3.2 * 0.44; // enters at ~0.61 (<0.65 solid), then hangs/slides across 0.65..0.87 shadow window!
+  ghostGame.update(0.016);
+  assert.equal(ghostBag.ghostSolid, true);
+
+  const ghostRing = ghostGame.tossAtWorld(ghostBag.x + 10, ghostBag.z, { perfect: false });
+  let enteredSeen = false;
+  while (isRingPendingCatch(ghostRing)) {
+    ghostGame.update(0.016);
+    if (ghostRing.enteredTarget === ghostBag || ghostRing.caughtTarget === ghostBag) {
+      enteredSeen = true;
+      assert.equal(ghostBag.ghostSolid, true, 'ghost target must stay locked solid throughout hang & slide');
+    }
+  }
+  assert.equal(enteredSeen, true);
+  assert.equal(ghostBag.captured, true);
+
+  // 3. Rim bounce spawns ZERO floating text ("撞瓶身弹开" / "磕瓶口弹开" removed)
+  const bounceGame = new NeonRingTossGame(createMemoryAdapter());
+  bounceGame.startCampaignLevel(1);
+  const bottle = bounceGame.state.env.targets.find((t) => t.prizeId === 'neon_cola');
+  const bounceRing = bounceGame.tossAtWorld(bottle.x + 29, bottle.z, { perfect: false });
+  while (bounceRing.state === 'flying') {
+    bounceGame.update(0.016);
+  }
+  assert.equal(bounceRing.state, 'bouncing');
+  assert.equal(
+    bounceGame.effects.floatingTexts.length,
+    0,
+    'rim bounce must not spawn any floating bounce text'
+  );
+
+  // 4. Item Help (? 说明) modal opens, blocks accidental ring throws underneath, and closes cleanly
+  const modalGame = new NeonRingTossGame(createMemoryAdapter());
+  modalGame.startCampaignLevel(1);
+  const ringsBefore = modalGame.state.ringsLeft;
+  modalGame.handleRegionAction({ id: 'open_item_help' });
+  assert.equal(modalGame.uiState.showItemHelp, true);
+
+  // Attempt pointer drag/throw while modal is open -> must NOT aim or consume ring
+  modalGame.handlePointerDown({ x: 225, y: 696, timestamp: 100 });
+  modalGame.handlePointerMove({ x: 225, y: 500, timestamp: 140 });
+  modalGame.handlePointerUp({ x: 225, y: 500, timestamp: 180 });
+  assert.equal(modalGame.state.ringsLeft, ringsBefore, 'modal must block accidental ring throws');
+  assert.equal(modalGame.state.aiming, false);
+
+  // Reopen & close via close_item_help action
+  modalGame.handleRegionAction({ id: 'open_item_help' });
+  assert.equal(modalGame.uiState.showItemHelp, true);
+  modalGame.handleRegionAction({ id: 'close_item_help' });
+  assert.equal(modalGame.uiState.showItemHelp, false);
+
+  // 5. Direct boot enters playing stage immediately & root index.html redirects without landing button
+  const booted = bootstrapNeonRingToss({ adapter: createMemoryAdapter() });
+  assert.equal(booted.scene, 'playing', 'opening the game should enter the stall directly');
+  booted.stop();
+
+  const rootHtml = fs.readFileSync(path.resolve(rootDir, '..', 'index.html'), 'utf8');
+  assert.ok(rootHtml.includes("window.location.replace('./ring-toss/'"), 'root index.html should immediately redirect');
+  assert.equal(rootHtml.includes('立即出摊'), false, 'root index.html must not contain intermediate start button');
+});
+

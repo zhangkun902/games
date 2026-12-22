@@ -15,8 +15,8 @@ export const BOOTH_STEPS = [
   { tier: 3, zStart: 0.67, zEnd: 0.98, height: 36 }
 ];
 
-export const BASE_RING_INNER_RADIUS = 28;
-export const RING_TUBE_WIDTH = 7.0;
+export const BASE_RING_INNER_RADIUS = 34.0;
+export const RING_TUBE_WIDTH = 6.5;
 export const GIANT_RING_SCALE = 1.45;
 export const GRAVITY = 1280;
 export const WIND_ACCEL_FACTOR = 56;
@@ -122,9 +122,9 @@ export function setStageViewWidth(width) {
 export function getStageProjectionMetrics(customViewWidth = null) {
   const viewWidth = customViewWidth !== null ? customViewWidth : currentStageViewWidth;
   const widthFactor = viewWidth / 450;
-  // 保持 X/Y 各向同性放大倍率，使宽屏下奖品与套圈不拉伸变形且三维防穿模几何 100% 像素级重合
-  const camZoom = 1 + Math.max(0, widthFactor - 1) * 0.22;
-  const projFactor = 1.24 * camZoom;
+  // 保持 X/Y 各向同性放大倍率，使宽屏下奖品与套圈不拉伸变形且防穿模几何 100% 像素级重合
+  const camZoom = 1 + Math.max(0, widthFactor - 1) * 0.24;
+  const projFactor = 1.30 * camZoom;
   return {
     viewWidth,
     widthFactor,
@@ -454,19 +454,67 @@ function constrainRingAroundTarget(ring, target, yVal) {
 }
 
 /**
- * 将已合法穿顶的候选目标集合整理为最终命中判定结果
+ * 刚性圆环多目标同时套入几何硬校验：
+ * 唯有次要目标与主目标在同一台面高度层、两瓶颈外缘总跨度物理上能同时塞进同一个圆环内孔 (2 * R_in)，
+ * 且当前套圈圆心同时包住两个目标瓶颈时，才允许判定为真实「双喜临门 / 一箭双雕」！
+ * 彻底杜绝大藤圈斜飞跨排或擦过单目标时误判套中两个的 Bug！
  */
-function buildEnteredCollisionOutcome(enteredEntries) {
+export function canRingEncloseBothTargets(ring, primary, candidate) {
+  if (!primary || !candidate || primary === candidate) return false;
+  if (Math.abs(getTargetBaseY(primary) - getTargetBaseY(candidate)) > 16) {
+    return false;
+  }
+  const R_in = ring.innerRadius || BASE_RING_INNER_RADIUS;
+  const neck1 = primary.neckRadius || 14;
+  const neck2 = candidate.neckRadius || 14;
+  const pairDist = Math.hypot(
+    primary.x - candidate.x,
+    (primary.z - candidate.z) * STAGE_BOUNDS.zWorldSpan
+  );
+  if (pairDist + neck1 + neck2 > 2 * R_in - 2.0) {
+    return false;
+  }
+  const d1 = Math.hypot(ring.x - primary.x, (ring.z - primary.z) * STAGE_BOUNDS.zWorldSpan);
+  const d2 = Math.hypot(ring.x - candidate.x, (ring.z - candidate.z) * STAGE_BOUNDS.zWorldSpan);
+  return (d1 + neck1 <= R_in + 1.5) && (d2 + neck2 <= R_in + 1.5);
+}
+
+export function filterValidMultiCatchHits(ring, sortedHits) {
+  if (!Array.isArray(sortedHits) || sortedHits.length <= 1) {
+    return sortedHits || [];
+  }
+  const primary = sortedHits[0];
+  const valid = [primary];
+  for (let i = 1; i < sortedHits.length; i++) {
+    const cand = sortedHits[i];
+    if (canRingEncloseBothTargets(ring, primary.target, cand.target)) {
+      valid.push(cand);
+    }
+  }
+  return valid;
+}
+
+/**
+ * 将已合法穿顶的候选目标集合整理为最终命中判定结果（带刚性圆环双套硬校验）
+ */
+function buildEnteredCollisionOutcome(ring, enteredEntries) {
   const hazards = enteredEntries.filter((c) => c.target.isHazard);
   const nonHazards = enteredEntries.filter((c) => !c.target.isHazard);
 
   if (nonHazards.length > 0) {
     nonHazards.sort((a, b) => a.dist - b.dist);
-    const anySwish = nonHazards.some((c) => c.quality === 'swish');
+    const verifiedHits = filterValidMultiCatchHits(ring, nonHazards);
+    const keptTargets = new Set(verifiedHits.map((h) => h.target));
+    for (const entry of nonHazards) {
+      if (!keptTargets.has(entry.target) && entry.target.ghostLocked && !entry.target.pendingCatch) {
+        entry.target.ghostLocked = false;
+      }
+    }
+    const anySwish = verifiedHits.some((c) => c.quality === 'swish');
     return {
       outcome: anySwish ? 'swish' : 'edge_catch',
-      hits: nonHazards,
-      multiCatch: nonHazards.length >= 2,
+      hits: verifiedHits,
+      multiCatch: verifiedHits.length >= 2,
       bouncedTarget: null
     };
   }
@@ -509,8 +557,16 @@ export function stepRingFlight(ring, dt, targets = []) {
       const u = Math.min(1.35, t / ring.duration);
       const prog = u <= 1 ? easeAirDragProgress(u) : 1 + (u - 1) * 0.16;
 
-      let curX = ring.startX + (ring.targetAimX - ring.startX) * prog + ring.magnetOffsetX * Math.min(1, u) + 0.5 * ring.ax * t * t;
-      let curZ = ring.startZ + (ring.targetAimZ - ring.startZ) * prog + ring.magnetOffsetZ * Math.min(1, u);
+      let curX;
+      let curZ;
+      if (ring.enteredTarget) {
+        // 一旦套圈已从首个目标顶口合法穿入，脱离跨排自由抛物线，沿该目标颈部自然垂落（彻底防止大藤圈继续向前跨排误套第二件！）
+        curX = pX + (ring.entryVx || 0) * subDt;
+        curZ = pZ + (ring.entryVz || 0) * subDt;
+      } else {
+        curX = ring.startX + (ring.targetAimX - ring.startX) * prog + ring.magnetOffsetX * Math.min(1, u) + 0.5 * ring.ax * t * t;
+        curZ = ring.startZ + (ring.targetAimZ - ring.startZ) * prog + ring.magnetOffsetZ * Math.min(1, u);
+      }
       let curY = ring.startY + ring.vy * t - 0.5 * GRAVITY * t * t;
       const vySub = ring.vy - GRAVITY * t;
       ring.vyCurrent = vySub;
@@ -521,10 +577,10 @@ export function stepRingFlight(ring, dt, targets = []) {
           if (tgt.isGhost && !tgt.ghostSolid) continue;
 
           const baseY = getTargetBaseY(tgt);
-          const realH = tgt.height || 44;
+          const realH = tgt.height || 55;
           const topY = baseY + realH;
-          const neckR = tgt.neckRadius || 11.5;
-          const bodyR = tgt.bodyRadius || 17.5;
+          const neckR = tgt.neckRadius || 14;
+          const bodyR = tgt.bodyRadius || 21;
           const alreadyEntered = ring.enteredTargets.includes(tgt);
 
           // 1. 严格顶面穿越判定：仅当套圈下降段从 topY 正上方穿过瓶顶平面时，才可能进入套入通道！
@@ -537,6 +593,7 @@ export function stepRingFlight(ring, dt, targets = []) {
 
             // 1a. 防尘保护罩拦截弹开
             if (tgt.shieldHp > 0 && topDist <= R_out + topR) {
+              if (ring.enteredEntries.length > 0) continue;
               ring.x = ix;
               ring.y = topY + 1.2;
               ring.z = iz;
@@ -553,11 +610,26 @@ export function stepRingFlight(ring, dt, targets = []) {
             }
 
             const swishMaxDist = Math.max(5.0, (R_in - neckR) * 0.48 + marginBonus * 0.25);
-            const edgeMaxDist = Math.max(swishMaxDist + 2.5, R_in - topR + 1.8 + marginBonus * 0.35);
+            const edgeMaxDist = Math.max(swishMaxDist + 2.5, R_in - topR + 1.2 + marginBonus * 0.35);
 
             // 1b. 瓶口净空穿入（空心 Swish 或擦瓶口内缘挂脖 Edge Catch）
             if (topDist <= edgeMaxDist && R_in >= bodyR * 0.90) {
+              // 若已套入首个目标，次要目标必须通过严格刚性圆环同套几何校验！
+              if (ring.enteredTarget) {
+                const probeRing = { innerRadius: R_in, x: ix, z: iz };
+                if (!canRingEncloseBothTargets(probeRing, ring.enteredTarget, tgt)) {
+                  continue;
+                }
+              } else {
+                ring.entryVx = ((curX - pX) / Math.max(0.0001, subDt)) * 0.18;
+                ring.entryVz = ((curZ - pZ) / Math.max(0.0001, subDt)) * 0.18;
+              }
               const quality = topDist <= swishMaxDist ? 'swish' : 'edge_catch';
+              if (tgt.isGhost) {
+                // 皮影目标一旦被套圈从顶口穿入，立即锁定实体态，杜绝挂脖/滑落中途变虚影！
+                tgt.ghostLocked = true;
+                tgt.ghostSolid = true;
+              }
               ring.enteredTargets.push(tgt);
               ring.enteredTarget = ring.enteredTargets[0];
               ring.enteredEntries.push({ target: tgt, quality, dist: topDist });
@@ -598,7 +670,6 @@ export function stepRingFlight(ring, dt, targets = []) {
               const currDist = Math.hypot(dx, dzWorld);
 
               if (currDist <= blockDist) {
-                // 沿水平法线将套圈严格推回瓶身外壁之外，保证画面零嵌入、零穿模！
                 const safeDist = blockDist + 1.5;
                 let ux = 0;
                 let uz = -1;
@@ -646,13 +717,13 @@ export function stepRingFlight(ring, dt, targets = []) {
         }
         const primary = ring.enteredTarget;
         const primaryBaseY = getTargetBaseY(primary);
-        const primaryH = primary.height || 44;
-        const neckTriggerY = primaryBaseY + Math.min(20, primaryH * 0.46);
+        const primaryH = primary.height || 55;
+        const neckTriggerY = primaryBaseY + Math.min(26, primaryH * 0.46);
         if (vySub < 0 && curY <= neckTriggerY) {
           ring.y = neckTriggerY;
           return {
             landed: true,
-            collision3D: buildEnteredCollisionOutcome(ring.enteredEntries)
+            collision3D: buildEnteredCollisionOutcome(ring, ring.enteredEntries)
           };
         }
       }
@@ -666,7 +737,7 @@ export function stepRingFlight(ring, dt, targets = []) {
         if (ring.enteredEntries.length > 0) {
           return {
             landed: true,
-            collision3D: buildEnteredCollisionOutcome(ring.enteredEntries)
+            collision3D: buildEnteredCollisionOutcome(ring, ring.enteredEntries)
           };
         }
         return {
@@ -947,11 +1018,12 @@ export function evaluateRingLanding(ring, targets) {
 
     if (nonHazards.length > 0) {
       nonHazards.sort((a, b) => a.dist - b.dist);
-      const anySwish = nonHazards.some((c) => c.quality === 'swish');
+      const verifiedHits = filterValidMultiCatchHits(ring, nonHazards);
+      const anySwish = verifiedHits.some((c) => c.quality === 'swish');
       return {
         outcome: anySwish ? 'swish' : 'edge_catch',
-        hits: nonHazards,
-        multiCatch: nonHazards.length >= 2,
+        hits: verifiedHits,
+        multiCatch: verifiedHits.length >= 2,
         bouncedTarget: null
       };
     }

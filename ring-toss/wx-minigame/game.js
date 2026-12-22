@@ -1,6 +1,5 @@
 /**
- * 《霓虹套圈王 (Neon Ring Toss)》— 微信小游戏无 DOM 纯 Canvas 2D 构建产物
- * 由 scripts/build-wx.mjs 自动打包生成
+ * 《老街套圈王》小游戏运行包
  */
 (function () {
   'use strict';
@@ -608,6 +607,8 @@ function formatWindHudLabel(wind, windHudMode = 'grade', windLocked = false) {
 }
 
 // ---- [data/prizes.js] ----
+// 展台实物与物理碰撞统一放大系数（保持视觉绘制顶高与三维碰撞高度 1:1 像素级重合）
+const STAGE_PRIZE_SCALE = 1.28;
 const PRIZE_CATALOG = {
   rubber_duck: {
     id: 'rubber_duck',
@@ -615,9 +616,9 @@ const PRIZE_CATALOG = {
     rarity: 'common',
     rarityLabel: '常见',
     baseScore: 100,
-    neckRadius: 11,
-    bodyRadius: 17,
-    height: 39,
+    neckRadius: 13.5,
+    bodyRadius: 21.5,
+    height: 50,
     primaryColor: '#FFD60A',
     accentColor: '#FF7B00',
     desc: '景区地摊前排人手一只的憨萌捏捏叫大黄鸭，圆脑袋十分好套。'
@@ -628,9 +629,9 @@ const PRIZE_CATALOG = {
     rarity: 'common',
     rarityLabel: '常见',
     baseScore: 120,
-    neckRadius: 8.5,
-    bodyRadius: 14,
-    height: 45,
+    neckRadius: 8.8,
+    bodyRadius: 18.0,
+    height: 58,
     primaryColor: '#FF7A18',
     accentColor: '#FFF3D6',
     desc: '老北京胡同经典玻璃瓶橘子汽水，皇冠铁盖细长瓶颈，最地道的套圈目标！'
@@ -641,9 +642,9 @@ const PRIZE_CATALOG = {
     rarity: 'rare',
     rarityLabel: '精品',
     baseScore: 180,
-    neckRadius: 12,
-    bodyRadius: 18,
-    height: 43,
+    neckRadius: 15.0,
+    bodyRadius: 23.0,
+    height: 55,
     primaryColor: '#FFF8EE',
     accentColor: '#D93829',
     desc: '景德镇白瓷烧制的摇手招财福猫，系红绳铜铃铛，喜庆讨彩头。'
@@ -654,9 +655,9 @@ const PRIZE_CATALOG = {
     rarity: 'rare',
     rarityLabel: '精品',
     baseScore: 240,
-    neckRadius: 12,
-    bodyRadius: 18,
-    height: 47,
+    neckRadius: 15.0,
+    bodyRadius: 23.0,
+    height: 60,
     primaryColor: '#F8F9FA',
     accentColor: '#3D9970',
     desc: '怀抱嫩绿鲜竹叶的圆滚滚毛绒大熊猫玩偶，古镇景区最抢手的人气王。'
@@ -667,9 +668,9 @@ const PRIZE_CATALOG = {
     rarity: 'rare',
     rarityLabel: '精品',
     baseScore: 260,
-    neckRadius: 10.5,
-    bodyRadius: 17,
-    height: 44,
+    neckRadius: 13.0,
+    bodyRadius: 21.5,
+    height: 56,
     primaryColor: '#F4F8FF',
     accentColor: '#2B59C3',
     desc: '白釉泛青、手绘缠枝莲纹的束颈青花小赏瓶，圈落瓶颈清脆悦耳。'
@@ -680,9 +681,9 @@ const PRIZE_CATALOG = {
     rarity: 'epic',
     rarityLabel: '珍品',
     baseScore: 320,
-    neckRadius: 13,
-    bodyRadius: 19,
-    height: 46,
+    neckRadius: 16.0,
+    bodyRadius: 24.0,
+    height: 59,
     primaryColor: '#F2B84B',
     accentColor: '#D93829',
     desc: '童年记忆里的黄壳红键俄罗斯方块掌机，摆在中后排木箱上的紧俏货。'
@@ -693,9 +694,9 @@ const PRIZE_CATALOG = {
     rarity: 'epic',
     rarityLabel: '珍品',
     baseScore: 350,
-    neckRadius: 12,
-    bodyRadius: 19,
-    height: 47,
+    neckRadius: 15.0,
+    bodyRadius: 24.0,
+    height: 60,
     primaryColor: '#D93829',
     accentColor: '#F2B84B',
     desc: '红木六角雕花骨架配描金红绸流苏的手工宫灯，古街夜游头号彩头。'
@@ -706,9 +707,9 @@ const PRIZE_CATALOG = {
     rarity: 'legendary',
     rarityLabel: '重奖',
     baseScore: 460,
-    neckRadius: 9.5,
-    bodyRadius: 16,
-    height: 51,
+    neckRadius: 11.8,
+    bodyRadius: 20.5,
+    height: 65,
     primaryColor: '#FFFDF7',
     accentColor: '#D93829',
     desc: '栓着飘逸红丝带的乳白瓷瓶典藏名酒，每个套圈摊后排最受大爷们盯防的硬通货！'
@@ -719,13 +720,13 @@ const PRIZE_CATALOG = {
     rarity: 'special',
     rarityLabel: '奇遇',
     baseScore: 160,
-    neckRadius: 12.5,
-    bodyRadius: 18,
-    height: 40,
+    neckRadius: 15.5,
+    bodyRadius: 23.0,
+    height: 51,
     primaryColor: '#D93829',
     accentColor: '#F2B84B',
     isSpecial: true,
-    desc: '金绳束口的大红织锦「福」字盲袋！套中随机开出：+380 彩头分、+2 枚套圈或随机道具。'
+    desc: '金绳束口的大红织锦「福」字盲袋！套中随机开出：+380 彩头分、+2 枚套圈或随机法宝。'
   },
   hourglass: {
     id: 'hourglass',
@@ -733,9 +734,9 @@ const PRIZE_CATALOG = {
     rarity: 'special',
     rarityLabel: '奇遇',
     baseScore: 130,
-    neckRadius: 11,
-    bodyRadius: 16,
-    height: 44,
+    neckRadius: 13.8,
+    bodyRadius: 20.5,
+    height: 56,
     primaryColor: '#E0A458',
     accentColor: '#FFF3D6',
     isSpecial: true,
@@ -748,9 +749,9 @@ const PRIZE_CATALOG = {
     rarity: 'special',
     rarityLabel: '奇遇',
     baseScore: 150,
-    neckRadius: 11.5,
-    bodyRadius: 16.5,
-    height: 40,
+    neckRadius: 14.5,
+    bodyRadius: 21.0,
+    height: 51,
     primaryColor: '#E03131',
     accentColor: '#FFD166',
     isSpecial: true,
@@ -763,9 +764,9 @@ const PRIZE_CATALOG = {
     rarity: 'hazard',
     rarityLabel: '挡圈坑',
     baseScore: -120,
-    neckRadius: 11.5,
-    bodyRadius: 16.5,
-    height: 44,
+    neckRadius: 14.5,
+    bodyRadius: 21.0,
+    height: 56,
     primaryColor: '#3D9970',
     accentColor: '#C96A40',
     isHazard: true,
@@ -775,15 +776,15 @@ const PRIZE_CATALOG = {
     id: 'cyber_dragon',
     name: '镇摊之宝·纯金祥龙',
     rarity: 'mythic',
-    rarityLabel: '镇摊王',
+    rarityLabel: '镇摊瑞兽',
     baseScore: 850,
-    neckRadius: 14,
-    bodyRadius: 22.5,
-    height: 68,
+    neckRadius: 17.5,
+    bodyRadius: 28.5,
+    height: 85,
     primaryColor: '#F2B84B',
     accentColor: '#D93829',
     isBoss: true,
-    desc: '端坐正中红绸高台、口衔夜明珠的足金盘龙瑞兽摆件，套中它摊主当场敲锣送行！'
+    desc: '端坐朱漆祥云宝座、五爪擎珠的足金盘龙瑞兽雕像，套中它摊主当场敲锣送行！'
   }
 };
 const PRIZE_LIST = Object.values(PRIZE_CATALOG);
@@ -795,7 +796,7 @@ const ACTIVE_ITEMS = {
     cost: 60,
     color: '#F2B84B',
     icon: '◎',
-    desc: '本回合换用特大号宽口藤圈（内径+45%），极易双喜临门'
+    desc: '本投换用超大宽口藤圈（圈口内径扩大 +45%），大幅提升套中率；两件奖品紧挨时还有机会一圈双收。'
   },
   magnet_ring: {
     id: 'magnet_ring',
@@ -804,7 +805,7 @@ const ACTIVE_ITEMS = {
     cost: 75,
     color: '#D93829',
     icon: '🧲',
-    desc: '暗藏巧劲自动朝落点旁高价值重奖偏转，并避开仙人掌'
+    desc: '套圈飞出后半程自动向落点附近的高分重奖柔和牵引修正，并自动避开扎手仙人掌。'
   },
   laser_sight: {
     id: 'laser_sight',
@@ -813,7 +814,7 @@ const ACTIVE_ITEMS = {
     cost: 50,
     color: '#3D9970',
     icon: '⌖',
-    desc: '本回合完全免疫巷风吹偏，并按当前难度提供瞄准辅助线'
+    desc: '本投完全免疫古巷横风吹偏，并按难度提供辅助线（简单显示全轨迹与落点、一般显示前段轨迹、困难显示方向线）。'
   }
 };
 const ITEM_LIST = Object.values(ACTIVE_ITEMS);
@@ -968,8 +969,8 @@ const BOOTH_STEPS = [
   { tier: 2, zStart: 0.41, zEnd: 0.67, height: 18 },
   { tier: 3, zStart: 0.67, zEnd: 0.98, height: 36 }
 ];
-const BASE_RING_INNER_RADIUS = 28;
-const RING_TUBE_WIDTH = 7.0;
+const BASE_RING_INNER_RADIUS = 34.0;
+const RING_TUBE_WIDTH = 6.5;
 const GIANT_RING_SCALE = 1.45;
 const GRAVITY = 1280;
 const WIND_ACCEL_FACTOR = 56;
@@ -1072,9 +1073,9 @@ function setStageViewWidth(width) {
 function getStageProjectionMetrics(customViewWidth = null) {
   const viewWidth = customViewWidth !== null ? customViewWidth : currentStageViewWidth;
   const widthFactor = viewWidth / 450;
-  // 保持 X/Y 各向同性放大倍率，使宽屏下奖品与套圈不拉伸变形且三维防穿模几何 100% 像素级重合
-  const camZoom = 1 + Math.max(0, widthFactor - 1) * 0.22;
-  const projFactor = 1.24 * camZoom;
+  // 保持 X/Y 各向同性放大倍率，使宽屏下奖品与套圈不拉伸变形且防穿模几何 100% 像素级重合
+  const camZoom = 1 + Math.max(0, widthFactor - 1) * 0.24;
+  const projFactor = 1.30 * camZoom;
   return {
     viewWidth,
     widthFactor,
@@ -1404,19 +1405,66 @@ function constrainRingAroundTarget(ring, target, yVal) {
 }
 
 /**
- * 将已合法穿顶的候选目标集合整理为最终命中判定结果
+ * 刚性圆环多目标同时套入几何硬校验：
+ * 唯有次要目标与主目标在同一台面高度层、两瓶颈外缘总跨度物理上能同时塞进同一个圆环内孔 (2 * R_in)，
+ * 且当前套圈圆心同时包住两个目标瓶颈时，才允许判定为真实「双喜临门 / 一箭双雕」！
+ * 彻底杜绝大藤圈斜飞跨排或擦过单目标时误判套中两个的 Bug！
  */
-function buildEnteredCollisionOutcome(enteredEntries) {
+function canRingEncloseBothTargets(ring, primary, candidate) {
+  if (!primary || !candidate || primary === candidate) return false;
+  if (Math.abs(getTargetBaseY(primary) - getTargetBaseY(candidate)) > 16) {
+    return false;
+  }
+  const R_in = ring.innerRadius || BASE_RING_INNER_RADIUS;
+  const neck1 = primary.neckRadius || 14;
+  const neck2 = candidate.neckRadius || 14;
+  const pairDist = Math.hypot(
+    primary.x - candidate.x,
+    (primary.z - candidate.z) * STAGE_BOUNDS.zWorldSpan
+  );
+  if (pairDist + neck1 + neck2 > 2 * R_in - 2.0) {
+    return false;
+  }
+  const d1 = Math.hypot(ring.x - primary.x, (ring.z - primary.z) * STAGE_BOUNDS.zWorldSpan);
+  const d2 = Math.hypot(ring.x - candidate.x, (ring.z - candidate.z) * STAGE_BOUNDS.zWorldSpan);
+  return (d1 + neck1 <= R_in + 1.5) && (d2 + neck2 <= R_in + 1.5);
+}
+function filterValidMultiCatchHits(ring, sortedHits) {
+  if (!Array.isArray(sortedHits) || sortedHits.length <= 1) {
+    return sortedHits || [];
+  }
+  const primary = sortedHits[0];
+  const valid = [primary];
+  for (let i = 1; i < sortedHits.length; i++) {
+    const cand = sortedHits[i];
+    if (canRingEncloseBothTargets(ring, primary.target, cand.target)) {
+      valid.push(cand);
+    }
+  }
+  return valid;
+}
+
+/**
+ * 将已合法穿顶的候选目标集合整理为最终命中判定结果（带刚性圆环双套硬校验）
+ */
+function buildEnteredCollisionOutcome(ring, enteredEntries) {
   const hazards = enteredEntries.filter((c) => c.target.isHazard);
   const nonHazards = enteredEntries.filter((c) => !c.target.isHazard);
 
   if (nonHazards.length > 0) {
     nonHazards.sort((a, b) => a.dist - b.dist);
-    const anySwish = nonHazards.some((c) => c.quality === 'swish');
+    const verifiedHits = filterValidMultiCatchHits(ring, nonHazards);
+    const keptTargets = new Set(verifiedHits.map((h) => h.target));
+    for (const entry of nonHazards) {
+      if (!keptTargets.has(entry.target) && entry.target.ghostLocked && !entry.target.pendingCatch) {
+        entry.target.ghostLocked = false;
+      }
+    }
+    const anySwish = verifiedHits.some((c) => c.quality === 'swish');
     return {
       outcome: anySwish ? 'swish' : 'edge_catch',
-      hits: nonHazards,
-      multiCatch: nonHazards.length >= 2,
+      hits: verifiedHits,
+      multiCatch: verifiedHits.length >= 2,
       bouncedTarget: null
     };
   }
@@ -1459,8 +1507,16 @@ function stepRingFlight(ring, dt, targets = []) {
       const u = Math.min(1.35, t / ring.duration);
       const prog = u <= 1 ? easeAirDragProgress(u) : 1 + (u - 1) * 0.16;
 
-      let curX = ring.startX + (ring.targetAimX - ring.startX) * prog + ring.magnetOffsetX * Math.min(1, u) + 0.5 * ring.ax * t * t;
-      let curZ = ring.startZ + (ring.targetAimZ - ring.startZ) * prog + ring.magnetOffsetZ * Math.min(1, u);
+      let curX;
+      let curZ;
+      if (ring.enteredTarget) {
+        // 一旦套圈已从首个目标顶口合法穿入，脱离跨排自由抛物线，沿该目标颈部自然垂落（彻底防止大藤圈继续向前跨排误套第二件！）
+        curX = pX + (ring.entryVx || 0) * subDt;
+        curZ = pZ + (ring.entryVz || 0) * subDt;
+      } else {
+        curX = ring.startX + (ring.targetAimX - ring.startX) * prog + ring.magnetOffsetX * Math.min(1, u) + 0.5 * ring.ax * t * t;
+        curZ = ring.startZ + (ring.targetAimZ - ring.startZ) * prog + ring.magnetOffsetZ * Math.min(1, u);
+      }
       let curY = ring.startY + ring.vy * t - 0.5 * GRAVITY * t * t;
       const vySub = ring.vy - GRAVITY * t;
       ring.vyCurrent = vySub;
@@ -1471,10 +1527,10 @@ function stepRingFlight(ring, dt, targets = []) {
           if (tgt.isGhost && !tgt.ghostSolid) continue;
 
           const baseY = getTargetBaseY(tgt);
-          const realH = tgt.height || 44;
+          const realH = tgt.height || 55;
           const topY = baseY + realH;
-          const neckR = tgt.neckRadius || 11.5;
-          const bodyR = tgt.bodyRadius || 17.5;
+          const neckR = tgt.neckRadius || 14;
+          const bodyR = tgt.bodyRadius || 21;
           const alreadyEntered = ring.enteredTargets.includes(tgt);
 
           // 1. 严格顶面穿越判定：仅当套圈下降段从 topY 正上方穿过瓶顶平面时，才可能进入套入通道！
@@ -1487,6 +1543,7 @@ function stepRingFlight(ring, dt, targets = []) {
 
             // 1a. 防尘保护罩拦截弹开
             if (tgt.shieldHp > 0 && topDist <= R_out + topR) {
+              if (ring.enteredEntries.length > 0) continue;
               ring.x = ix;
               ring.y = topY + 1.2;
               ring.z = iz;
@@ -1503,11 +1560,26 @@ function stepRingFlight(ring, dt, targets = []) {
             }
 
             const swishMaxDist = Math.max(5.0, (R_in - neckR) * 0.48 + marginBonus * 0.25);
-            const edgeMaxDist = Math.max(swishMaxDist + 2.5, R_in - topR + 1.8 + marginBonus * 0.35);
+            const edgeMaxDist = Math.max(swishMaxDist + 2.5, R_in - topR + 1.2 + marginBonus * 0.35);
 
             // 1b. 瓶口净空穿入（空心 Swish 或擦瓶口内缘挂脖 Edge Catch）
             if (topDist <= edgeMaxDist && R_in >= bodyR * 0.90) {
+              // 若已套入首个目标，次要目标必须通过严格刚性圆环同套几何校验！
+              if (ring.enteredTarget) {
+                const probeRing = { innerRadius: R_in, x: ix, z: iz };
+                if (!canRingEncloseBothTargets(probeRing, ring.enteredTarget, tgt)) {
+                  continue;
+                }
+              } else {
+                ring.entryVx = ((curX - pX) / Math.max(0.0001, subDt)) * 0.18;
+                ring.entryVz = ((curZ - pZ) / Math.max(0.0001, subDt)) * 0.18;
+              }
               const quality = topDist <= swishMaxDist ? 'swish' : 'edge_catch';
+              if (tgt.isGhost) {
+                // 皮影目标一旦被套圈从顶口穿入，立即锁定实体态，杜绝挂脖/滑落中途变虚影！
+                tgt.ghostLocked = true;
+                tgt.ghostSolid = true;
+              }
               ring.enteredTargets.push(tgt);
               ring.enteredTarget = ring.enteredTargets[0];
               ring.enteredEntries.push({ target: tgt, quality, dist: topDist });
@@ -1548,7 +1620,6 @@ function stepRingFlight(ring, dt, targets = []) {
               const currDist = Math.hypot(dx, dzWorld);
 
               if (currDist <= blockDist) {
-                // 沿水平法线将套圈严格推回瓶身外壁之外，保证画面零嵌入、零穿模！
                 const safeDist = blockDist + 1.5;
                 let ux = 0;
                 let uz = -1;
@@ -1596,13 +1667,13 @@ function stepRingFlight(ring, dt, targets = []) {
         }
         const primary = ring.enteredTarget;
         const primaryBaseY = getTargetBaseY(primary);
-        const primaryH = primary.height || 44;
-        const neckTriggerY = primaryBaseY + Math.min(20, primaryH * 0.46);
+        const primaryH = primary.height || 55;
+        const neckTriggerY = primaryBaseY + Math.min(26, primaryH * 0.46);
         if (vySub < 0 && curY <= neckTriggerY) {
           ring.y = neckTriggerY;
           return {
             landed: true,
-            collision3D: buildEnteredCollisionOutcome(ring.enteredEntries)
+            collision3D: buildEnteredCollisionOutcome(ring, ring.enteredEntries)
           };
         }
       }
@@ -1616,7 +1687,7 @@ function stepRingFlight(ring, dt, targets = []) {
         if (ring.enteredEntries.length > 0) {
           return {
             landed: true,
-            collision3D: buildEnteredCollisionOutcome(ring.enteredEntries)
+            collision3D: buildEnteredCollisionOutcome(ring, ring.enteredEntries)
           };
         }
         return {
@@ -1897,11 +1968,12 @@ function evaluateRingLanding(ring, targets) {
 
     if (nonHazards.length > 0) {
       nonHazards.sort((a, b) => a.dist - b.dist);
-      const anySwish = nonHazards.some((c) => c.quality === 'swish');
+      const verifiedHits = filterValidMultiCatchHits(ring, nonHazards);
+      const anySwish = verifiedHits.some((c) => c.quality === 'swish');
       return {
         outcome: anySwish ? 'swish' : 'edge_catch',
-        hits: nonHazards,
-        multiCatch: nonHazards.length >= 2,
+        hits: verifiedHits,
+        multiCatch: verifiedHits.length >= 2,
         bouncedTarget: null
       };
     }
@@ -1976,11 +2048,11 @@ const CAMPAIGN_LEVELS = [
     starThresholds: [420, 760, 1120],
     coinReward: 55,
     targets: [
-      { prizeId: 'rubber_duck', x: -95, z: 0.28 },
+      { prizeId: 'rubber_duck', x: -108, z: 0.28 },
       { prizeId: 'neon_cola', x: 0, z: 0.28 },
-      { prizeId: 'rubber_duck', x: 95, z: 0.28 },
-      { prizeId: 'lucky_cat', x: -62, z: 0.54 },
-      { prizeId: 'lucky_cat', x: 62, z: 0.54 },
+      { prizeId: 'rubber_duck', x: 108, z: 0.28 },
+      { prizeId: 'lucky_cat', x: -72, z: 0.54 },
+      { prizeId: 'lucky_cat', x: 72, z: 0.54 },
       { prizeId: 'astronaut', x: 0, z: 0.78 }
     ]
   },
@@ -1995,13 +2067,13 @@ const CAMPAIGN_LEVELS = [
     starThresholds: [560, 960, 1380],
     coinReward: 65,
     targets: [
-      { prizeId: 'neon_cola', x: -110, z: 0.28, pedestalHeight: 16 },
+      { prizeId: 'neon_cola', x: -116, z: 0.28, pedestalHeight: 16 },
       { prizeId: 'rubber_duck', x: 0, z: 0.26, pedestalHeight: 0 },
-      { prizeId: 'neon_cola', x: 110, z: 0.28, pedestalHeight: 16 },
-      { prizeId: 'crystal_orb', x: -72, z: 0.54, pedestalHeight: 24 },
-      { prizeId: 'lucky_cat', x: 72, z: 0.54, pedestalHeight: 12 },
-      { prizeId: 'astronaut', x: -45, z: 0.78, pedestalHeight: 30 },
-      { prizeId: 'crystal_orb', x: 45, z: 0.78, pedestalHeight: 30 }
+      { prizeId: 'neon_cola', x: 116, z: 0.28, pedestalHeight: 16 },
+      { prizeId: 'crystal_orb', x: -80, z: 0.54, pedestalHeight: 24 },
+      { prizeId: 'lucky_cat', x: 80, z: 0.54, pedestalHeight: 12 },
+      { prizeId: 'astronaut', x: -56, z: 0.78, pedestalHeight: 28 },
+      { prizeId: 'crystal_orb', x: 56, z: 0.78, pedestalHeight: 28 }
     ]
   },
   {
@@ -2015,13 +2087,13 @@ const CAMPAIGN_LEVELS = [
     starThresholds: [780, 1320, 1880],
     coinReward: 75,
     targets: [
-      { prizeId: 'rubber_duck', x: -105, z: 0.28 },
+      { prizeId: 'rubber_duck', x: -112, z: 0.28 },
       { prizeId: 'lucky_cat', x: 0, z: 0.28, pedestalMultiplier: 2, pedestalHeight: 12 },
-      { prizeId: 'rubber_duck', x: 105, z: 0.28 },
-      { prizeId: 'astronaut', x: -82, z: 0.54, pedestalHeight: 18 },
+      { prizeId: 'rubber_duck', x: 112, z: 0.28 },
+      { prizeId: 'astronaut', x: -92, z: 0.54, pedestalHeight: 18 },
       { prizeId: 'energy_star', x: 0, z: 0.52 },
-      { prizeId: 'crystal_orb', x: 82, z: 0.54, pedestalHeight: 18 },
-      { prizeId: 'retro_handheld', x: 0, z: 0.80, pedestalMultiplier: 2, pedestalHeight: 26 }
+      { prizeId: 'crystal_orb', x: 92, z: 0.54, pedestalHeight: 18 },
+      { prizeId: 'retro_handheld', x: 0, z: 0.80, pedestalMultiplier: 2, pedestalHeight: 24 }
     ]
   },
   {
@@ -2035,12 +2107,12 @@ const CAMPAIGN_LEVELS = [
     starThresholds: [920, 1480, 2080],
     coinReward: 85,
     targets: [
-      { prizeId: 'neon_cola', x: -85, z: 0.28, moveAmp: 42, moveSpeed: 1.5, movePhase: 0 },
-      { prizeId: 'neon_cola', x: 85, z: 0.28, moveAmp: 42, moveSpeed: 1.5, movePhase: Math.PI },
-      { prizeId: 'mystery_box', x: -65, z: 0.54, moveAmp: 55, moveSpeed: 1.9, movePhase: 0.6 },
-      { prizeId: 'lucky_cat', x: 65, z: 0.54, moveAmp: 55, moveSpeed: 1.9, movePhase: 3.7 },
-      { prizeId: 'retro_handheld', x: -55, z: 0.80, pedestalHeight: 20, moveAmp: 36, moveSpeed: 1.4, movePhase: 1.2 },
-      { prizeId: 'cyber_lantern', x: 55, z: 0.80, pedestalMultiplier: 2, pedestalHeight: 20, moveAmp: 36, moveSpeed: 1.4, movePhase: 4.3 }
+      { prizeId: 'neon_cola', x: -92, z: 0.28, moveAmp: 40, moveSpeed: 1.5, movePhase: 0 },
+      { prizeId: 'neon_cola', x: 92, z: 0.28, moveAmp: 40, moveSpeed: 1.5, movePhase: Math.PI },
+      { prizeId: 'mystery_box', x: -72, z: 0.54, moveAmp: 50, moveSpeed: 1.9, movePhase: 0.6 },
+      { prizeId: 'lucky_cat', x: 72, z: 0.54, moveAmp: 50, moveSpeed: 1.9, movePhase: 3.7 },
+      { prizeId: 'retro_handheld', x: -62, z: 0.80, pedestalHeight: 20, moveAmp: 34, moveSpeed: 1.4, movePhase: 1.2 },
+      { prizeId: 'cyber_lantern', x: 62, z: 0.80, pedestalMultiplier: 2, pedestalHeight: 20, moveAmp: 34, moveSpeed: 1.4, movePhase: 4.3 }
     ]
   },
   {
@@ -2054,14 +2126,14 @@ const CAMPAIGN_LEVELS = [
     starThresholds: [1020, 1650, 2320],
     coinReward: 95,
     targets: [
-      { prizeId: 'lucky_cat', x: -95, z: 0.28 },
+      { prizeId: 'lucky_cat', x: -106, z: 0.28 },
       { prizeId: 'energy_star', x: 0, z: 0.28 },
-      { prizeId: 'lucky_cat', x: 95, z: 0.28 },
-      { prizeId: 'crystal_orb', x: -80, z: 0.54, pedestalHeight: 16 },
+      { prizeId: 'lucky_cat', x: 106, z: 0.28 },
+      { prizeId: 'crystal_orb', x: -90, z: 0.54, pedestalHeight: 16 },
       { prizeId: 'mystery_box', x: 0, z: 0.54, pedestalMultiplier: 2, pedestalHeight: 14 },
-      { prizeId: 'astronaut', x: 80, z: 0.54, pedestalHeight: 16 },
-      { prizeId: 'cyber_lantern', x: -50, z: 0.80, pedestalHeight: 24 },
-      { prizeId: 'golden_trophy', x: 50, z: 0.80, pedestalHeight: 24 }
+      { prizeId: 'astronaut', x: 90, z: 0.54, pedestalHeight: 16 },
+      { prizeId: 'cyber_lantern', x: -58, z: 0.80, pedestalHeight: 24 },
+      { prizeId: 'golden_trophy', x: 58, z: 0.80, pedestalHeight: 24 }
     ]
   },
   {
@@ -2075,14 +2147,14 @@ const CAMPAIGN_LEVELS = [
     starThresholds: [1120, 1820, 2560],
     coinReward: 105,
     targets: [
-      { prizeId: 'mystery_box', x: -100, z: 0.28 },
-      { prizeId: 'bomb_peg', x: -32, z: 0.30 },
-      { prizeId: 'bomb_peg', x: 32, z: 0.30 },
-      { prizeId: 'mystery_box', x: 100, z: 0.28 },
-      { prizeId: 'retro_handheld', x: -85, z: 0.55, pedestalMultiplier: 2, moveAmp: 34, moveSpeed: 1.7, movePhase: 0 },
-      { prizeId: 'bomb_peg', x: 0, z: 0.55, moveAmp: 40, moveSpeed: 2.1, movePhase: 1.5 },
-      { prizeId: 'cyber_lantern', x: 85, z: 0.55, pedestalMultiplier: 2, moveAmp: 34, moveSpeed: 1.7, movePhase: 3.1 },
-      { prizeId: 'golden_trophy', x: 0, z: 0.82, pedestalMultiplier: 2, pedestalHeight: 26 }
+      { prizeId: 'mystery_box', x: -112, z: 0.28 },
+      { prizeId: 'bomb_peg', x: -38, z: 0.30 },
+      { prizeId: 'bomb_peg', x: 38, z: 0.30 },
+      { prizeId: 'mystery_box', x: 112, z: 0.28 },
+      { prizeId: 'retro_handheld', x: -94, z: 0.55, pedestalMultiplier: 2, moveAmp: 30, moveSpeed: 1.7, movePhase: 0 },
+      { prizeId: 'bomb_peg', x: 0, z: 0.55, moveAmp: 34, moveSpeed: 2.1, movePhase: 1.5 },
+      { prizeId: 'cyber_lantern', x: 94, z: 0.55, pedestalMultiplier: 2, moveAmp: 30, moveSpeed: 1.7, movePhase: 3.1 },
+      { prizeId: 'golden_trophy', x: 0, z: 0.82, pedestalMultiplier: 2, pedestalHeight: 24 }
     ]
   },
   {
@@ -2096,13 +2168,13 @@ const CAMPAIGN_LEVELS = [
     starThresholds: [1280, 2060, 2880],
     coinReward: 120,
     targets: [
-      { prizeId: 'energy_star', x: -95, z: 0.28 },
+      { prizeId: 'energy_star', x: -106, z: 0.28 },
       { prizeId: 'lucky_cat', x: 0, z: 0.28, pedestalMultiplier: 2 },
-      { prizeId: 'mystery_box', x: 95, z: 0.28 },
-      { prizeId: 'cyber_lantern', x: -75, z: 0.54, shieldHp: 1, pedestalHeight: 16 },
+      { prizeId: 'mystery_box', x: 106, z: 0.28 },
+      { prizeId: 'cyber_lantern', x: -86, z: 0.54, shieldHp: 1, pedestalHeight: 16 },
       { prizeId: 'bomb_peg', x: 0, z: 0.52 },
-      { prizeId: 'retro_handheld', x: 75, z: 0.54, shieldHp: 1, pedestalHeight: 16 },
-      { prizeId: 'golden_trophy', x: 0, z: 0.80, shieldHp: 1, pedestalMultiplier: 2, pedestalHeight: 28 }
+      { prizeId: 'retro_handheld', x: 86, z: 0.54, shieldHp: 1, pedestalHeight: 16 },
+      { prizeId: 'golden_trophy', x: 0, z: 0.80, shieldHp: 1, pedestalMultiplier: 2, pedestalHeight: 24 }
     ]
   },
   {
@@ -2116,14 +2188,14 @@ const CAMPAIGN_LEVELS = [
     starThresholds: [1420, 2280, 3180],
     coinReward: 135,
     targets: [
-      { prizeId: 'hourglass', x: -100, z: 0.28, moveAmp: 28, moveSpeed: 2.0, movePhase: 0 },
+      { prizeId: 'hourglass', x: -108, z: 0.28, moveAmp: 24, moveSpeed: 2.0, movePhase: 0 },
       { prizeId: 'astronaut', x: 0, z: 0.28, pedestalMultiplier: 2 },
-      { prizeId: 'hourglass', x: 100, z: 0.28, moveAmp: 28, moveSpeed: 2.0, movePhase: 3.1 },
-      { prizeId: 'retro_handheld', x: -80, z: 0.54, moveAmp: 46, moveSpeed: 2.2, movePhase: 0.8 },
+      { prizeId: 'hourglass', x: 108, z: 0.28, moveAmp: 24, moveSpeed: 2.0, movePhase: 3.1 },
+      { prizeId: 'retro_handheld', x: -88, z: 0.54, moveAmp: 40, moveSpeed: 2.2, movePhase: 0.8 },
       { prizeId: 'energy_star', x: 0, z: 0.54 },
-      { prizeId: 'cyber_lantern', x: 80, z: 0.54, moveAmp: 46, moveSpeed: 2.2, movePhase: 3.9 },
-      { prizeId: 'golden_trophy', x: -52, z: 0.80, pedestalMultiplier: 2, pedestalHeight: 22 },
-      { prizeId: 'golden_trophy', x: 52, z: 0.80, pedestalHeight: 22 }
+      { prizeId: 'cyber_lantern', x: 88, z: 0.54, moveAmp: 40, moveSpeed: 2.2, movePhase: 3.9 },
+      { prizeId: 'golden_trophy', x: -58, z: 0.80, pedestalMultiplier: 2, pedestalHeight: 22 },
+      { prizeId: 'golden_trophy', x: 58, z: 0.80, pedestalHeight: 22 }
     ]
   },
   {
@@ -2137,36 +2209,36 @@ const CAMPAIGN_LEVELS = [
     starThresholds: [1580, 2520, 3480],
     coinReward: 150,
     targets: [
-      { prizeId: 'mystery_box', x: -95, z: 0.28, isGhost: true, ghostPeriod: 3.2, ghostOffset: 0 },
+      { prizeId: 'mystery_box', x: -106, z: 0.28, isGhost: true, ghostPeriod: 3.2, ghostOffset: 0 },
       { prizeId: 'energy_star', x: 0, z: 0.28 },
-      { prizeId: 'mystery_box', x: 95, z: 0.28, isGhost: true, ghostPeriod: 3.2, ghostOffset: 1.6 },
-      { prizeId: 'cyber_lantern', x: -78, z: 0.54, isGhost: true, ghostPeriod: 3.6, ghostOffset: 0.5, pedestalMultiplier: 2 },
+      { prizeId: 'mystery_box', x: 106, z: 0.28, isGhost: true, ghostPeriod: 3.2, ghostOffset: 1.6 },
+      { prizeId: 'cyber_lantern', x: -88, z: 0.54, isGhost: true, ghostPeriod: 3.6, ghostOffset: 0.5, pedestalMultiplier: 2 },
       { prizeId: 'bomb_peg', x: 0, z: 0.54 },
-      { prizeId: 'retro_handheld', x: 78, z: 0.54, isGhost: true, ghostPeriod: 3.6, ghostOffset: 2.3, pedestalMultiplier: 2 },
-      { prizeId: 'golden_trophy', x: -48, z: 0.80, shieldHp: 1, pedestalHeight: 24 },
-      { prizeId: 'golden_trophy', x: 48, z: 0.80, isGhost: true, ghostPeriod: 4.0, ghostOffset: 1.0, pedestalMultiplier: 2, pedestalHeight: 24 }
+      { prizeId: 'retro_handheld', x: 88, z: 0.54, isGhost: true, ghostPeriod: 3.6, ghostOffset: 2.3, pedestalMultiplier: 2 },
+      { prizeId: 'golden_trophy', x: -58, z: 0.80, shieldHp: 1, pedestalHeight: 24 },
+      { prizeId: 'golden_trophy', x: 58, z: 0.80, isGhost: true, ghostPeriod: 4.0, ghostOffset: 1.0, pedestalMultiplier: 2, pedestalHeight: 24 }
     ]
   },
   {
     id: 10,
     name: '决战纯金祥龙',
-    subtitle: '压轴镇摊之宝登场！破开防护罩绕过仙人掌，抱走纯金祥龙',
-    mechanicTag: '镇摊之宝',
+    subtitle: '压轴镇摊瑞兽登场！破开防尘罩绕过仙人掌，抱走五爪金龙',
+    mechanicTag: '镇摊瑞兽',
     rings: 15,
     timeLimit: 75,
     windRange: [-2.5, 2.5],
     starThresholds: [1950, 3150, 4450],
     coinReward: 220,
     targets: [
-      { prizeId: 'energy_star', x: -108, z: 0.28 },
+      { prizeId: 'energy_star', x: -112, z: 0.28 },
       { prizeId: 'hourglass', x: 0, z: 0.28 },
-      { prizeId: 'mystery_box', x: 108, z: 0.28 },
-      { prizeId: 'bomb_peg', x: -78, z: 0.52, moveAmp: 48, moveSpeed: 2.3, movePhase: 0 },
-      { prizeId: 'golden_trophy', x: 0, z: 0.52, pedestalMultiplier: 2, pedestalHeight: 18, moveAmp: 54, moveSpeed: 1.8, movePhase: 1.6 },
-      { prizeId: 'bomb_peg', x: 78, z: 0.52, moveAmp: 48, moveSpeed: 2.3, movePhase: 3.14 },
-      { prizeId: 'cyber_lantern', x: -102, z: 0.76, pedestalMultiplier: 2, pedestalHeight: 22 },
-      { prizeId: 'cyber_dragon', x: 0, z: 0.78, shieldHp: 1, pedestalMultiplier: 2, pedestalHeight: 30, moveAmp: 62, moveSpeed: 1.55, movePhase: 0.4 },
-      { prizeId: 'cyber_lantern', x: 102, z: 0.76, pedestalMultiplier: 2, pedestalHeight: 22 }
+      { prizeId: 'mystery_box', x: 112, z: 0.28 },
+      { prizeId: 'bomb_peg', x: -86, z: 0.52, moveAmp: 42, moveSpeed: 2.3, movePhase: 0 },
+      { prizeId: 'golden_trophy', x: 0, z: 0.52, pedestalMultiplier: 2, pedestalHeight: 16, moveAmp: 46, moveSpeed: 1.8, movePhase: 1.6 },
+      { prizeId: 'bomb_peg', x: 86, z: 0.52, moveAmp: 42, moveSpeed: 2.3, movePhase: 3.14 },
+      { prizeId: 'cyber_lantern', x: -122, z: 0.76, pedestalMultiplier: 2, pedestalHeight: 16 },
+      { prizeId: 'cyber_dragon', x: 0, z: 0.77, shieldHp: 1, pedestalMultiplier: 2, pedestalHeight: 14, moveAmp: 42, moveSpeed: 1.55, movePhase: 0.1 },
+      { prizeId: 'cyber_lantern', x: 122, z: 0.76, pedestalMultiplier: 2, pedestalHeight: 16 }
     ]
   }
 ];
@@ -2204,6 +2276,8 @@ function instantiateTarget(spec, idx = 0) {
     ghostPeriod: spec.ghostPeriod || 3.4,
     ghostOffset: spec.ghostOffset || 0,
     ghostSolid: true,
+    ghostLocked: false,
+    ghostAlpha: 1.0,
     phase: idx * 0.7,
     hitTilt: 0,
     hitTiltVel: 0,
@@ -2228,9 +2302,9 @@ function generateEndlessWave(wave = 1) {
   const frontPool = ['rubber_duck', 'neon_cola', 'lucky_cat', 'mystery_box', 'energy_star'];
   specs.push({
     prizeId: frontPool[wave % frontPool.length],
-    x: -98,
+    x: -108,
     z: 0.28,
-    moveAmp: wave >= 3 ? 26 : 0,
+    moveAmp: wave >= 3 ? 24 : 0,
     moveSpeed
   });
   specs.push({
@@ -2241,9 +2315,9 @@ function generateEndlessWave(wave = 1) {
   });
   specs.push({
     prizeId: frontPool[(wave + 2) % frontPool.length],
-    x: 98,
+    x: 108,
     z: 0.28,
-    moveAmp: wave >= 3 ? 26 : 0,
+    moveAmp: wave >= 3 ? 24 : 0,
     moveSpeed,
     movePhase: Math.PI
   });
@@ -2252,10 +2326,10 @@ function generateEndlessWave(wave = 1) {
   const midPool = ['astronaut', 'crystal_orb', 'retro_handheld', 'cyber_lantern'];
   specs.push({
     prizeId: midPool[wave % midPool.length],
-    x: -76,
+    x: -88,
     z: 0.54,
     pedestalHeight: 16,
-    moveAmp: wave >= 2 ? 42 : 0,
+    moveAmp: wave >= 2 ? 38 : 0,
     moveSpeed,
     shieldHp: wave >= 4 && wave % 2 === 0 ? 1 : 0
   });
@@ -2264,18 +2338,18 @@ function generateEndlessWave(wave = 1) {
       prizeId: 'bomb_peg',
       x: 0,
       z: 0.53,
-      moveAmp: wave >= 5 ? 36 : 0,
+      moveAmp: wave >= 5 ? 32 : 0,
       moveSpeed: moveSpeed * 1.1,
       movePhase: 1.5
     });
   }
   specs.push({
     prizeId: midPool[(wave + 1) % midPool.length],
-    x: 76,
+    x: 88,
     z: 0.54,
     pedestalHeight: 16,
     pedestalMultiplier: wave >= 3 ? 2 : 1,
-    moveAmp: wave >= 2 ? 42 : 0,
+    moveAmp: wave >= 2 ? 38 : 0,
     moveSpeed,
     movePhase: 2.8,
     isGhost: wave >= 6,
@@ -2287,27 +2361,27 @@ function generateEndlessWave(wave = 1) {
     specs.push({
       prizeId: 'cyber_dragon',
       x: 0,
-      z: 0.79,
+      z: 0.77,
       shieldHp: 1,
       pedestalMultiplier: 2,
-      pedestalHeight: 28,
-      moveAmp: 58,
+      pedestalHeight: 14,
+      moveAmp: 44,
       moveSpeed: 1.65
     });
   } else {
     specs.push({
       prizeId: 'golden_trophy',
-      x: -48,
+      x: -58,
       z: 0.80,
-      pedestalHeight: 24,
+      pedestalHeight: 22,
       pedestalMultiplier: wave >= 4 ? 2 : 1,
       shieldHp: wave >= 5 ? 1 : 0
     });
     specs.push({
       prizeId: wave >= 2 ? 'cyber_lantern' : 'astronaut',
-      x: 48,
+      x: 58,
       z: 0.80,
-      pedestalHeight: 24,
+      pedestalHeight: 22,
       isGhost: wave >= 4 && wave % 2 === 1,
       ghostPeriod: 3.6
     });
@@ -2367,9 +2441,26 @@ function updateStageEnvironment(env, dt, difficultyId = null) {
       t.x = t.originX + Math.sin(env.elapsed * t.moveSpeed + t.movePhase) * t.moveAmp;
     }
     if (t.isGhost) {
-      const cycle = ((env.elapsed + t.ghostOffset) % t.ghostPeriod) / t.ghostPeriod;
-      // 65% 时间处于实体可捕获态，35% 时间处于虚化态
-      t.ghostSolid = cycle < 0.65;
+      // 一旦套圈已穿顶锁定或进入挂脖/滑落捕获阶段，强制锁定为实体态，防止圈挂在半空时奖品突变为虚影！
+      if (t.pendingCatch || t.ghostLocked) {
+        t.ghostSolid = true;
+        t.ghostAlpha = 1.0;
+      } else {
+        const cycle = ((env.elapsed + t.ghostOffset) % t.ghostPeriod) / t.ghostPeriod;
+        // 65% 时间处于实体可捕获态，35% 时间处于皮影虚化态，并在切换边缘提供柔和呼吸过渡
+        t.ghostSolid = cycle < 0.65;
+        if (cycle < 0.56) {
+          t.ghostAlpha = 0.96;
+        } else if (cycle < 0.65) {
+          const fadeOut = (cycle - 0.56) / 0.09;
+          t.ghostAlpha = 0.96 - fadeOut * 0.34;
+        } else if (cycle < 0.93) {
+          t.ghostAlpha = 0.25;
+        } else {
+          const fadeIn = (cycle - 0.93) / 0.07;
+          t.ghostAlpha = 0.25 + fadeIn * 0.45;
+        }
+      }
     }
   }
 }
@@ -2655,7 +2746,7 @@ class GameProfileStore {
     }
 
     if (this.profile.coins < skin.cost) {
-      return { ok: false, reason: '霓虹币不足' };
+      return { ok: false, reason: '铜钱不足' };
     }
 
     this.profile.coins -= skin.cost;
@@ -2667,9 +2758,9 @@ class GameProfileStore {
 
   buyItem(itemId) {
     const meta = ACTIVE_ITEMS[itemId];
-    if (!meta) return { ok: false, reason: '未知道具' };
+    if (!meta) return { ok: false, reason: '未知法宝' };
     if (this.profile.coins < meta.cost) {
-      return { ok: false, reason: '霓虹币不足' };
+      return { ok: false, reason: '铜钱不足' };
     }
     this.profile.coins -= meta.cost;
     this.profile.items[itemId] = (this.profile.items[itemId] || 0) + 1;
@@ -3088,25 +3179,41 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
   ctx.arcTo(x, y, x + w, y, radius);
   ctx.closePath();
 }
-function drawPedestal(ctx, target, timeSec) {
+function drawPedestal(ctx, target, timeSec, alphaMultiplier = 1) {
   const stepY = getBoothSurfaceHeight(target.z);
   const baseY = getTargetBaseY(target);
   const baseProj = projectWorldToScreen(target.x, stepY, target.z);
   const topProj = projectWorldToScreen(target.x, baseY, target.z);
   const s = topProj.scale;
-  const pf = topProj.projFactor || 1.24;
+  const pf = topProj.projFactor || 1.30;
   const rx = (target.bodyRadius + 8) * s * pf;
   const ry = rx * 0.42;
   const isDouble = (target.pedestalMultiplier || 1) >= 2;
-  const isBoss = Boolean(target.isBoss);
+  const isDragon = Boolean(target.isBoss);
   const hasPillar = (target.pedestalHeight || 0) > 1;
+  const isShadowDim = Boolean(target.isGhost && !target.ghostSolid);
 
   ctx.save();
+  ctx.globalAlpha *= alphaMultiplier;
+
+  // 皮影暗影态：在地毯上勾勒柔和暖金虚线剪影圈，提示当前处于不可套的皮影幻化态
+  if (isShadowDim) {
+    ctx.save();
+    ctx.globalAlpha = 0.55;
+    ctx.strokeStyle = 'rgba(242, 184, 75, 0.65)';
+    ctx.lineWidth = Math.max(1.2, 1.8 * s);
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.ellipse(topProj.x, topProj.y, rx * 0.96, ry * 0.96, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
 
   // 1. 地垫上的黄白美纹胶带摆位方框（中国景区地摊标志性细节！）
   if (!hasPillar) {
-    const halfW = (target.bodyRadius + 11);
-    const zSpan = 0.042;
+    const halfW = (target.bodyRadius + 10);
+    const zSpan = 0.048;
     const fl = projectWorldToScreen(target.x - halfW, stepY, target.z - zSpan);
     const fr = projectWorldToScreen(target.x + halfW, stepY, target.z - zSpan);
     const bl = projectWorldToScreen(target.x - halfW, stepY, target.z + zSpan);
@@ -3133,8 +3240,8 @@ function drawPedestal(ctx, target, timeSec) {
   }
 
   // 2. 贴合地垫的真实椭圆接触暗影 (Contact Shadow)
-  const shadowRx = rx * (hasPillar ? 1.26 : 1.05);
-  const shadowRy = ry * (hasPillar ? 1.26 : 1.05);
+  const shadowRx = rx * (hasPillar ? 1.24 : 1.05);
+  const shadowRy = ry * (hasPillar ? 1.24 : 1.05);
   const contactGrad = ctx.createRadialGradient(
     baseProj.x,
     baseProj.y + 2 * s,
@@ -3154,7 +3261,7 @@ function drawPedestal(ctx, target, timeSec) {
   // 3. 实体垫高木箱 / 披红绸双倍彩头木墩
   if (hasPillar) {
     const boxW = rx * 0.94;
-    if (isDouble || isBoss) {
+    if (isDouble || isDragon) {
       // 披大红绸缎描金木墩
       const silkGrad = ctx.createLinearGradient(topProj.x - boxW, topProj.y, topProj.x + boxW, baseProj.y);
       silkGrad.addColorStop(0, '#6E121B');
@@ -3812,65 +3919,304 @@ function drawPrizeArtwork(ctx, prizeId, cx, cy, scale = 1, timeSec = 0, options 
     }
 
     case 'cyber_dragon': {
-      // 镇摊之宝·足金祥龙瑞兽雕像（朱漆底座 + 纯金盘龙 + 夜明珠）
-      ctx.fillStyle = '#6E1218';
-      drawRoundedRect(ctx, -16, -7, 32, 6.5, 2.5);
+      // 镇摊之宝·中华传统五爪纯金祥龙瑞兽雕像（朱漆须弥座 + 祥云瑞气 + 锯齿背鳍金鳞盘龙 + 五爪擎珠 + 鹿角火鬃威严龙头）
+      const shimmer = 0.5 + 0.5 * Math.sin(timeSec * 3.4);
+
+      // 1. 背后瑞气金光背环
+      const auraG = ctx.createRadialGradient(0, -34, 4, 0, -34, 27);
+      auraG.addColorStop(0, `rgba(255, 232, 145, ${0.32 + shimmer * 0.12})`);
+      auraG.addColorStop(0.65, 'rgba(242, 168, 59, 0.12)');
+      auraG.addColorStop(1, 'rgba(242, 168, 59, 0)');
+      ctx.fillStyle = auraG;
+      ctx.beginPath();
+      ctx.arc(0, -34, 27, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 2. 朱漆描金祥云须弥宝座
+      const pedGrad = ctx.createLinearGradient(-18, -9, 18, 0);
+      pedGrad.addColorStop(0, '#540B10');
+      pedGrad.addColorStop(0.5, '#9E1B22');
+      pedGrad.addColorStop(1, '#47090D');
+      ctx.fillStyle = pedGrad;
+      drawRoundedRect(ctx, -18, -6.5, 36, 6.2, 2.5);
       ctx.fill();
       ctx.strokeStyle = '#F2B84B';
       ctx.lineWidth = 1.2;
       ctx.stroke();
 
-      // 祥云瑞气金环
-      ctx.strokeStyle = 'rgba(242, 184, 75, 0.52)';
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.arc(0, -33, 21, 0, Math.PI * 2);
+      ctx.fillStyle = '#7D141B';
+      drawRoundedRect(ctx, -14.5, -10, 29, 4.2, 2);
+      ctx.fill();
+      ctx.strokeStyle = '#FFE082';
+      ctx.lineWidth = 1.0;
       ctx.stroke();
 
-      // 纯金盘曲龙躯
-      ctx.strokeStyle = '#E6A832';
-      ctx.lineWidth = 9.5;
+      // 须弥座金莲瓣纹
+      ctx.fillStyle = '#F2B84B';
+      [-9, -3, 3, 9].forEach((lx) => {
+        ctx.beginPath();
+        ctx.ellipse(lx, -3.4, 2.1, 1.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 3. 右侧扬起的赤金火焰分叉龙尾（彻底区别于秃尾细蛇）
+      const tailG = ctx.createLinearGradient(11, -12, 23, -24);
+      tailG.addColorStop(0, '#C92A2A');
+      tailG.addColorStop(0.55, '#F59F00');
+      tailG.addColorStop(1, '#FFF3BF');
+      ctx.fillStyle = tailG;
+      ctx.beginPath();
+      ctx.moveTo(11, -13);
+      ctx.quadraticCurveTo(20, -14, 22.5, -22.5);
+      ctx.lineTo(17.5, -19.5);
+      ctx.lineTo(19.5, -25.5);
+      ctx.lineTo(14.5, -20.5);
+      ctx.lineTo(14.0, -24.5);
+      ctx.quadraticCurveTo(11.5, -18, 9.5, -14.5);
+      ctx.closePath();
+      ctx.fill();
+
+      // 4. 张扬的赤金锯齿龙脊背鳍（沿外盘龙脊排列）
+      ctx.fillStyle = '#D93829';
+      ctx.strokeStyle = '#FFD43B';
+      ctx.lineWidth = 0.85;
+      const dorsalSpines = [
+        [-14.5, -14, -20.5, -16.5, -15.5, -19.5],
+        [-16.0, -20, -22.2, -23.5, -15.0, -25.5],
+        [12.5, -25, 19.2, -28.0, 13.5, -31.5],
+        [13.0, -31.5, 19.5, -35.5, 11.5, -37.5],
+        [8.2, -37.5, 13.8, -42.5, 5.8, -42.5]
+      ];
+      dorsalSpines.forEach(([x1, y1, tx, ty, x2, y2]) => {
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(tx, ty);
+        ctx.lineTo(x2, y2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      // 5. 粗壮立体盘龙金躯（外层深金立面 + 中层纯金肌理 + 内腹浅金甲片 + 鱼鳞纹）
+      const bodyGrad = ctx.createLinearGradient(-18, -10, 16, -46);
+      bodyGrad.addColorStop(0, '#9C5D0C');
+      bodyGrad.addColorStop(0.32, '#E8A828');
+      bodyGrad.addColorStop(0.68, '#FFD86B');
+      bodyGrad.addColorStop(1, '#C98212');
+
+      // 下盘粗壮龙身剪影（使用闭合渐变宽体路径，呈现前宽后敛的威武龙躯）
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.moveTo(-13.5, -9.5);
+      ctx.bezierCurveTo(-21, -18, -18, -28, -3, -27.5);
+      ctx.bezierCurveTo(10, -27, 16.5, -31, 13.5, -38.5);
+      ctx.bezierCurveTo(11, -44, 4.5, -45, 3.5, -46.5);
+      ctx.lineTo(-4.5, -46.5);
+      ctx.bezierCurveTo(-4, -41.5, 4.5, -39.5, 5.2, -35.5);
+      ctx.bezierCurveTo(6, -31.5, -4, -33.5, -10, -23.5);
+      ctx.bezierCurveTo(-12.5, -19.5, -9.5, -14, -2, -12.5);
+      ctx.quadraticCurveTo(6.5, -11, 12.5, -13.5);
+      ctx.lineTo(11, -9.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#7A4406';
+      ctx.lineWidth = 1.15;
+      ctx.stroke();
+
+      // 龙腹金甲横纹与龙身弧形金鳞片
+      ctx.strokeStyle = 'rgba(255, 248, 205, 0.82)';
+      ctx.lineWidth = 1.1;
+      [[-12.5, -17], [-11, -22], [-4, -25], [4, -27.5], [9.5, -32.5], [7.5, -38], [2, -42]].forEach(([sx, sy]) => {
+        ctx.beginPath();
+        ctx.arc(sx, sy, 2.7, -0.3, Math.PI * 0.85);
+        ctx.stroke();
+      });
+
+      // 底座两侧立体祥云朵簇拥
+      const drawCloud = (cx0, cy0, sc) => {
+        ctx.save();
+        ctx.translate(cx0, cy0);
+        ctx.scale(sc, sc);
+        ctx.fillStyle = '#FFF3D1';
+        ctx.strokeStyle = '#D99B26';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(-5, 0, 4.2, 0, Math.PI * 2);
+        ctx.arc(0, -2.2, 5.0, 0, Math.PI * 2);
+        ctx.arc(5.2, -0.2, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(0, -2.2, 4.8, Math.PI * 0.95, Math.PI * 2.05);
+        ctx.stroke();
+        ctx.restore();
+      };
+      drawCloud(-13.5, -10.5, 0.82);
+      drawCloud(11.5, -10.5, 0.78);
+
+      // 6. 矫健龙臂与张开的「正统五爪」托举璀璨火龙珠！
+      ctx.strokeStyle = '#EAA825';
+      ctx.lineWidth = 3.8;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(-13, -9);
-      ctx.bezierCurveTo(-22, -22, 18, -22, 12, -36);
-      ctx.bezierCurveTo(8, -46, -8, -46, 0, -52);
+      ctx.moveTo(-10.5, -27.5);
+      ctx.quadraticCurveTo(-15.5, -31.5, -9.5, -34.5);
       ctx.stroke();
 
-      // 龙脊金鳞高光
-      ctx.strokeStyle = '#FFF3BF';
-      ctx.lineWidth = 2.6;
-      ctx.stroke();
+      // 五趾金龙爪放射张开
+      ctx.strokeStyle = '#FFF0B3';
+      ctx.lineWidth = 1.35;
+      [[-12.5, -37.5], [-10.2, -38.8], [-7.5, -38.2], [-6.2, -35.8], [-12.8, -34.0]].forEach(([tx, ty]) => {
+        ctx.beginPath();
+        ctx.moveTo(-9.2, -34.8);
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
+      });
 
-      // 纯金龙头与珊瑚红龙角
-      ctx.fillStyle = '#F2B84B';
+      // 璀璨火龙珠与赤金宝焰
+      const pearlX = -5.2;
+      const pearlY = -34.5;
+      const pHalo = ctx.createRadialGradient(pearlX, pearlY, 1, pearlX, pearlY, 8.5);
+      pHalo.addColorStop(0, '#FFFFFF');
+      pHalo.addColorStop(0.42, '#FFE066');
+      pHalo.addColorStop(0.75, '#FF6B35');
+      pHalo.addColorStop(1, 'rgba(255, 107, 53, 0)');
+      ctx.fillStyle = pHalo;
       ctx.beginPath();
-      ctx.arc(0, -48, 10, 0, Math.PI * 2);
+      ctx.arc(pearlX, pearlY, 8.2, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#C92A2A';
-      ctx.lineWidth = 2.5;
+
+      ctx.fillStyle = '#FFFDF2';
       ctx.beginPath();
-      ctx.moveTo(-5, -55);
-      ctx.lineTo(-11, -63);
-      ctx.moveTo(5, -55);
-      ctx.lineTo(11, -63);
+      ctx.arc(pearlX, pearlY, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#F59F00';
+      ctx.lineWidth = 1.1;
       ctx.stroke();
 
-      // 点睛龙眸与口衔温润夜明珠
+      // 7. 威严昂首正统中华龙头（分叉鹿角 + 赤金火焰龙鬃 + 宽阔龙吻如意鼻 + 威牙 + 飘逸长龙须）
+      // 7a. 头顶一对分叉珊瑚金鹿角龙角（最高点严格对准 y = -61）
+      ctx.strokeStyle = '#D97706';
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      // 左龙角主干与分叉
+      ctx.moveTo(-4.5, -52.5);
+      ctx.quadraticCurveTo(-9.5, -57, -11.5, -60.8);
+      ctx.moveTo(-8.2, -56.5);
+      ctx.lineTo(-4.8, -59.8);
+      // 右龙角主干与分叉
+      ctx.moveTo(4.5, -52.5);
+      ctx.quadraticCurveTo(9.5, -57, 11.5, -60.8);
+      ctx.moveTo(8.2, -56.5);
+      ctx.lineTo(4.8, -59.8);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#FFF3BF';
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.moveTo(-5, -53);
+      ctx.lineTo(-11, -60.4);
+      ctx.moveTo(5, -53);
+      ctx.lineTo(11, -60.4);
+      ctx.stroke();
+
+      // 7b. 脑后两侧怒张的赤红鎏金火焰龙鬃与龙耳
+      ctx.fillStyle = '#C92A2A';
+      ctx.beginPath();
+      ctx.moveTo(-7, -51);
+      ctx.lineTo(-16.5, -54.5);
+      ctx.lineTo(-12.5, -48.5);
+      ctx.lineTo(-17.5, -46.5);
+      ctx.lineTo(-9.5, -44);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(7, -51);
+      ctx.lineTo(16.5, -54.5);
+      ctx.lineTo(12.5, -48.5);
+      ctx.lineTo(17.5, -46.5);
+      ctx.lineTo(9.5, -44);
+      ctx.closePath();
+      ctx.fill();
+
+      // 7c. 饱满龙额、颧骨与立体金龙头颅
+      const headG = ctx.createRadialGradient(-2, -50, 2, 0, -47, 13);
+      headG.addColorStop(0, '#FFF6CC');
+      headG.addColorStop(0.5, '#F5B82E');
+      headG.addColorStop(1, '#B8720A');
+      ctx.fillStyle = headG;
+      ctx.beginPath();
+      ctx.moveTo(-8.5, -52);
+      ctx.quadraticCurveTo(0, -56.5, 8.5, -52);
+      ctx.lineTo(10.5, -45.5);
+      ctx.quadraticCurveTo(7.5, -40.5, 0, -40.5);
+      ctx.quadraticCurveTo(-7.5, -40.5, -10.5, -45.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#7A4406';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+
+      // 7d. 威口微张：朱红龙口、上下纯白龙牙与下颌金髯
+      ctx.fillStyle = '#7A0E14';
+      drawRoundedRect(ctx, -5.8, -44.8, 11.6, 4.6, 2);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.moveTo(-4.2, -44.6);
+      ctx.lineTo(-3.1, -42.2);
+      ctx.lineTo(-2.0, -44.6);
+      ctx.moveTo(2.0, -44.6);
+      ctx.lineTo(3.1, -42.2);
+      ctx.lineTo(4.2, -44.6);
+      ctx.fill();
+
+      // 7e. 宽阔前突的立体龙吻与如意鼻头
+      ctx.fillStyle = '#FFD452';
+      drawRoundedRect(ctx, -6.8, -48.2, 13.6, 4.4, 2.2);
+      ctx.fill();
+      ctx.strokeStyle = '#9C5D0C';
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+      // 如意鼻孔
       ctx.fillStyle = '#59120E';
       ctx.beginPath();
-      ctx.arc(-3.5, -49, 1.8, 0, Math.PI * 2);
-      ctx.arc(3.5, -49, 1.8, 0, Math.PI * 2);
+      ctx.arc(-2.6, -46.2, 1.0, 0, Math.PI * 2);
+      ctx.arc(2.6, -46.2, 1.0, 0, Math.PI * 2);
       ctx.fill();
 
-      const pearlGlow = ctx.createRadialGradient(0, -36, 1, 0, -36, 7);
-      pearlGlow.addColorStop(0, '#FFFFFF');
-      pearlGlow.addColorStop(0.55, '#FFF3BF');
-      pearlGlow.addColorStop(1, '#F2B84B');
-      ctx.fillStyle = pearlGlow;
+      // 7f. 飞扬剑眉与炯炯有神的赤金威严龙目
+      ctx.strokeStyle = '#D92525';
+      ctx.lineWidth = 1.7;
       ctx.beginPath();
-      ctx.arc(0, -36, 5.0, 0, Math.PI * 2);
+      ctx.moveTo(-8.8, -51.8);
+      ctx.quadraticCurveTo(-5, -53.8, -2.0, -50.8);
+      ctx.moveTo(8.8, -51.8);
+      ctx.quadraticCurveTo(5, -53.8, 2.0, -50.8);
+      ctx.stroke();
+
+      ctx.fillStyle = '#FFFDF5';
+      ctx.beginPath();
+      ctx.ellipse(-4.6, -49.8, 2.3, 1.5, -0.2, 0, Math.PI * 2);
+      ctx.ellipse(4.6, -49.8, 2.3, 1.5, 0.2, 0, Math.PI * 2);
       ctx.fill();
+      ctx.fillStyle = '#B81414';
+      ctx.beginPath();
+      ctx.arc(-4.4, -49.8, 1.15, 0, Math.PI * 2);
+      ctx.arc(4.4, -49.8, 1.15, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 7g. 两侧随风飘逸的修长纯金龙须
+      const whiskerWave = Math.sin(timeSec * 3.8) * 1.6;
+      ctx.strokeStyle = '#FFE484';
+      ctx.lineWidth = 1.35;
+      ctx.beginPath();
+      ctx.moveTo(-6.2, -46.2);
+      ctx.bezierCurveTo(-14, -47.5, -18, -42 + whiskerWave, -21.5, -44.5 + whiskerWave);
+      ctx.moveTo(6.2, -46.2);
+      ctx.bezierCurveTo(14, -47.5, 18, -42 - whiskerWave, 21.5, -44.5 - whiskerWave);
+      ctx.stroke();
       break;
     }
 
@@ -4024,12 +4370,16 @@ function drawRingHalf(ctx, ring, part = 'full', timeSec = 0, screenOverride = nu
 function drawStageTarget(ctx, target, timeSec, overlappingRings = []) {
   if (target.captured && target.captureAnim >= 1) return;
 
+  const ghostAlpha = target.isGhost
+    ? (target.ghostSolid ? (target.ghostAlpha !== undefined ? target.ghostAlpha : 0.95) : 0.24)
+    : 1.0;
+
   const baseY = getTargetBaseY(target);
-  const topProj = drawPedestal(ctx, target, timeSec);
+  const topProj = drawPedestal(ctx, target, timeSec, ghostAlpha);
   const s = topProj.scale;
-  const pf = topProj.projFactor || 1.24;
-  // 严格按各向同性投影因子换算矢量绘制倍率（visualTopPx = height * 0.92），确保物理顶面 topY 与瓶盖顶端 1:1 像素重合！
-  const artBaseScale = s * (pf / 0.92);
+  const pf = topProj.projFactor || 1.30;
+  // 严格按各向同性投影因子与 STAGE_PRIZE_SCALE (1.28x) 换算绘制倍率，确保物理顶面 topY 与瓶盖顶端 1:1 像素重合！
+  const artBaseScale = s * (pf / 0.92) * STAGE_PRIZE_SCALE;
 
   // 为正在穿套该奖品的套圈先绘制底座圆环投影与「后半环 (π..2π)」
   const sortedRings = overlappingRings.length > 1
@@ -4043,24 +4393,24 @@ function drawStageTarget(ctx, target, timeSec, overlappingRings = []) {
 
   ctx.save();
 
-  // 传说/史诗/Boss 稀有聚光灯柱
+  // 镇摊重奖聚光暖灯柱
   if (target.rarity === 'legendary' || target.rarity === 'mythic' || target.isBoss) {
-    const beamG = ctx.createLinearGradient(topProj.x, topProj.y - 135 * s, topProj.x, topProj.y);
+    const beamG = ctx.createLinearGradient(topProj.x, topProj.y - 155 * s, topProj.x, topProj.y);
     beamG.addColorStop(0, 'rgba(255, 209, 102, 0)');
-    beamG.addColorStop(1, target.isBoss ? 'rgba(242, 184, 75, 0.22)' : 'rgba(255, 209, 102, 0.18)');
+    beamG.addColorStop(1, target.isBoss ? 'rgba(242, 184, 75, 0.24)' : 'rgba(255, 209, 102, 0.18)');
     ctx.fillStyle = beamG;
     ctx.beginPath();
-    ctx.moveTo(topProj.x - 12 * s, topProj.y - 135 * s);
-    ctx.lineTo(topProj.x + 12 * s, topProj.y - 135 * s);
-    ctx.lineTo(topProj.x + 30 * s, topProj.y);
-    ctx.lineTo(topProj.x - 30 * s, topProj.y);
+    ctx.moveTo(topProj.x - 15 * s, topProj.y - 155 * s);
+    ctx.lineTo(topProj.x + 15 * s, topProj.y - 155 * s);
+    ctx.lineTo(topProj.x + 38 * s, topProj.y);
+    ctx.lineTo(topProj.x - 38 * s, topProj.y);
     ctx.closePath();
     ctx.fill();
   }
 
-  // 全息闪烁幻影透明度处理
+  // 皮影明暗走马灯统一透明度
   if (target.isGhost) {
-    ctx.globalAlpha = target.ghostSolid ? 0.94 : 0.24;
+    ctx.globalAlpha = ghostAlpha;
   }
 
   // 捕获入袋升空渐隐动画
@@ -4068,7 +4418,7 @@ function drawStageTarget(ctx, target, timeSec, overlappingRings = []) {
   let extraScale = 1;
   if (target.captured) {
     const p = Math.min(1, target.captureAnim || 0);
-    liftY = -42 * p * s;
+    liftY = -46 * p * s;
     extraScale = 1 + 0.22 * Math.sin(p * Math.PI);
     ctx.globalAlpha *= (1 - p);
   }
@@ -4119,20 +4469,21 @@ function drawStageTarget(ctx, target, timeSec, overlappingRings = []) {
     drawRingHalf(ctx, r, 'front', timeSec);
   }
 
-  // 地摊黄纸红字分值小贴签
+  // 地摊黄纸红字分值小贴签（皮影虚影态同步半透明）
   if (!target.captured) {
     ctx.save();
-    const labelY = topProj.y + 13.5 * s;
+    ctx.globalAlpha = ghostAlpha;
+    const labelY = topProj.y + 15 * s;
     const scoreVal = target.baseScore * (target.pedestalMultiplier || 1);
     const txt = target.isHazard ? `${scoreVal}` : `+${scoreVal}`;
-    ctx.font = `bold ${Math.max(9.5, Math.round(11.5 * s))}px sans-serif`;
+    ctx.font = `bold ${Math.max(10, Math.round(12.2 * s))}px sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = target.isHazard ? 'rgba(68, 18, 16, 0.9)' : 'rgba(250, 236, 198, 0.93)';
-    drawRoundedRect(ctx, topProj.x - 19 * s, labelY - 6.5 * s, 38 * s, 13 * s, 3 * s);
+    ctx.fillStyle = target.isHazard ? 'rgba(68, 18, 16, 0.9)' : 'rgba(250, 236, 198, 0.94)';
+    drawRoundedRect(ctx, topProj.x - 21 * s, labelY - 7 * s, 42 * s, 14 * s, 3.2 * s);
     ctx.fill();
     ctx.strokeStyle = target.isHazard ? '#E03131' : '#B07D3C';
-    ctx.lineWidth = 0.8;
+    ctx.lineWidth = 0.85;
     ctx.stroke();
     ctx.fillStyle = target.isHazard ? '#FFD8D8' : (target.pedestalMultiplier > 1 ? '#B81D1D' : '#4A2511');
     ctx.fillText(txt, topProj.x, labelY);
@@ -4530,8 +4881,8 @@ function drawPerspectiveStage(ctx, timeSec, { feverActive = false, hasConveyor =
   // 2. 摊位后排折叠木架背板与手写风红黄招揽横幅
   const backBotL = projectWorldToScreen(-matHalfW, 36, 0.98);
   const backBotR = projectWorldToScreen(matHalfW, 36, 0.98);
-  const backTopL = projectWorldToScreen(-matHalfW, 58, 0.98);
-  const backTopR = projectWorldToScreen(matHalfW, 58, 0.98);
+  const backTopL = projectWorldToScreen(-matHalfW, 66, 0.98);
+  const backTopR = projectWorldToScreen(matHalfW, 66, 0.98);
 
   ctx.fillStyle = '#7A161B';
   ctx.beginPath();
@@ -4664,37 +5015,38 @@ function drawPerspectiveStage(ctx, timeSec, { feverActive = false, hasConveyor =
   drawClayBrick(ctx, -Math.round(matHalfW * 0.58), 0, 0.145);
   drawClayBrick(ctx, Math.round(matHalfW * 0.58), 0, 0.145);
 
-  // 5. 左前角接地气「扫码套圈 · 10元15圈」蓝绿双色收款小立牌
-  const qrX = Math.max(38, tarpFL.x + 24);
-  const qrY = Math.min(626, tarpFL.y - 16);
+  // 5. 左前角古风红木描金招幌小木牌（「民俗套圈 · 套中带走」）
+  const signX = Math.max(38, tarpFL.x + 24);
+  const signY = Math.min(626, tarpFL.y - 16);
   ctx.save();
-  ctx.translate(qrX, qrY);
-  ctx.rotate(-0.06);
+  ctx.translate(signX, signY);
+  ctx.rotate(-0.05);
   ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
-  ctx.fillRect(-19, 14, 42, 6);
-  ctx.fillStyle = '#F8F9FA';
-  roundRectPath(ctx, -20, -22, 40, 38, 3.5);
+  ctx.fillRect(-20, 14, 44, 6);
+  const plaqueG = ctx.createLinearGradient(-21, -22, 21, 16);
+  plaqueG.addColorStop(0, '#8C1D22');
+  plaqueG.addColorStop(0.5, '#6B1317');
+  plaqueG.addColorStop(1, '#420A0D');
+  ctx.fillStyle = plaqueG;
+  roundRectPath(ctx, -21, -22, 42, 38, 4.5);
   ctx.fill();
-  ctx.strokeStyle = '#1C7ED6';
+  ctx.strokeStyle = '#F2B84B';
   ctx.lineWidth = 1.4;
   ctx.stroke();
-  ctx.fillStyle = '#1C7ED6';
-  ctx.fillRect(-18.5, -20.5, 18.5, 8);
-  ctx.fillStyle = '#2F9E44';
-  ctx.fillRect(0, -20.5, 18.5, 8);
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = 'bold 5.5px sans-serif';
+
+  ctx.fillStyle = '#FFE49E';
+  ctx.font = 'bold 7.5px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('扫码套圈', 0, -16.2);
-  ctx.fillStyle = '#212529';
-  ctx.fillRect(-10, -10, 6, 6);
-  ctx.fillRect(4, -10, 6, 6);
-  ctx.fillRect(-10, 0, 6, 6);
-  ctx.fillRect(-2, -6, 4, 4);
-  ctx.fillRect(4, 1, 5, 5);
-  ctx.fillStyle = '#C92A2A';
-  ctx.font = 'bold 6px sans-serif';
-  ctx.fillText('10元15圈', 0, 11.5);
+  ctx.fillText('🏮 民俗套圈', 0, -10);
+  ctx.strokeStyle = 'rgba(242, 184, 75, 0.45)';
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.moveTo(-14, -3);
+  ctx.lineTo(14, -3);
+  ctx.stroke();
+  ctx.fillStyle = '#FFF6E5';
+  ctx.font = 'bold 7px sans-serif';
+  ctx.fillText('套中带走', 0, 7);
   ctx.restore();
 
   // 6. 青石板地面紧贴前沿贴着的黄黑警示「起投线」胶带（下移至 y=648 把空间留给摊位！）
@@ -4955,8 +5307,8 @@ function drawFirstPersonHandAndRing(ctx, game, timeSec) {
   }
 
   const giant = Boolean(state.activeItemFlags.giant_ring);
-  const innerR = 28 * (giant ? 1.45 : 1);
-  const rx = innerR * ringScale * 1.08;
+  const innerR = BASE_RING_INNER_RADIUS * (giant ? 1.45 : 1);
+  const rx = innerR * ringScale * 1.06;
   const gripX = hx + rx * 0.78;
   const gripY = hy + 10;
 
@@ -5135,13 +5487,13 @@ function drawFirstPersonHandAndRing(ctx, game, timeSec) {
       ctx.strokeStyle = 'rgba(242, 184, 75, 0.45)';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.ellipse(hx, hy, 39, 19, heldRoll, 0, Math.PI * 2);
+      ctx.ellipse(hx, hy, 44, 21, heldRoll, 0, Math.PI * 2);
       ctx.stroke();
 
       ctx.strokeStyle = rq.isPerfect ? '#FFD43B' : '#FFF3D6';
       ctx.lineWidth = rq.isPerfect ? 3.0 : 1.8;
       ctx.beginPath();
-      ctx.ellipse(hx, hy, 39 * rq.ringFactor, 19 * rq.ringFactor, heldRoll, 0, Math.PI * 2);
+      ctx.ellipse(hx, hy, 44 * rq.ringFactor, 21 * rq.ringFactor, heldRoll, 0, Math.PI * 2);
       ctx.stroke();
 
       if (rq.isPerfect) {
@@ -5345,21 +5697,21 @@ class CanvasUIRenderer {
     drawMarketCanopyAndLights(ctx, timeSec, { wind: 0.45, topY: viewport.safeArea.top + 108, viewWidth: vw });
     drawPerspectiveStage(ctx, timeSec, { feverActive: false, hasConveyor: false, viewWidth: vw });
 
-    // 首页古街地摊近景陈列：大黄鸭、北冰洋橘子汽水、招财猫(已套中演示3D遮挡)、大熊猫、飞天名酒、纯金祥龙
+    // 庙会总览页古街地摊陈列：大黄鸭、北冰洋橘子汽水、招财猫、大熊猫、飞天名酒、五爪纯金祥龙
     const demoTargets = [
-      { prizeId: 'rubber_duck', x: -124, z: 0.50, bodyRadius: 18, height: 37, rarity: 'common', baseScore: 100, pedestalHeight: 0, pedestalMultiplier: 1 },
-      { prizeId: 'neon_cola', x: 124, z: 0.50, bodyRadius: 14, height: 45, rarity: 'common', baseScore: 120, pedestalHeight: 0, pedestalMultiplier: 1 },
-      { prizeId: 'lucky_cat', x: -64, z: 0.56, bodyRadius: 18.5, height: 43, rarity: 'rare', baseScore: 180, pedestalHeight: 8, pedestalMultiplier: 1 },
-      { prizeId: 'astronaut', x: 0, z: 0.56, bodyRadius: 19, height: 48, rarity: 'rare', baseScore: 240, pedestalHeight: 8, pedestalMultiplier: 1 },
-      { prizeId: 'golden_trophy', x: 64, z: 0.56, bodyRadius: 17, height: 54, rarity: 'legendary', baseScore: 460, pedestalHeight: 12, pedestalMultiplier: 2 },
-      { prizeId: 'cyber_dragon', x: 0, z: 0.80, bodyRadius: 23, height: 68, rarity: 'mythic', isBoss: true, baseScore: 850, pedestalHeight: 18, pedestalMultiplier: 2 }
+      { prizeId: 'rubber_duck', x: -130, z: 0.50, bodyRadius: 21.5, height: 50, rarity: 'common', baseScore: 100, pedestalHeight: 0, pedestalMultiplier: 1 },
+      { prizeId: 'neon_cola', x: 130, z: 0.50, bodyRadius: 18, height: 58, rarity: 'common', baseScore: 120, pedestalHeight: 0, pedestalMultiplier: 1 },
+      { prizeId: 'lucky_cat', x: -68, z: 0.56, bodyRadius: 23, height: 55, rarity: 'rare', baseScore: 180, pedestalHeight: 8, pedestalMultiplier: 1 },
+      { prizeId: 'astronaut', x: 0, z: 0.56, bodyRadius: 23, height: 60, rarity: 'rare', baseScore: 240, pedestalHeight: 8, pedestalMultiplier: 1 },
+      { prizeId: 'golden_trophy', x: 68, z: 0.56, bodyRadius: 20.5, height: 65, rarity: 'legendary', baseScore: 460, pedestalHeight: 12, pedestalMultiplier: 2 },
+      { prizeId: 'cyber_dragon', x: 0, z: 0.78, bodyRadius: 28.5, height: 85, rarity: 'mythic', isBoss: true, baseScore: 850, pedestalHeight: 12, pedestalMultiplier: 2 }
     ];
 
     const wrappedDemoRing = {
-      x: -64,
+      x: -68,
       y: getBoothSurfaceHeight(0.56) + 9.5,
       z: 0.56,
-      innerRadius: 28,
+      innerRadius: BASE_RING_INNER_RADIUS,
       skinId: 'classic_gold',
       pitch: 0.04,
       roll: -0.06,
@@ -5375,14 +5727,14 @@ class CanvasUIRenderer {
     // 空中抛物线飞旋竹藤套圈
     const arcPhase = (timeSec * 0.75) % 1;
     const demoZ = 0.24 + arcPhase * 0.34;
-    const demoX = 64 * arcPhase;
+    const demoX = 68 * arcPhase;
     const demoY = 30 + Math.sin(arcPhase * Math.PI) * 58;
     const demoRing = {
       x: demoX,
       y: demoY,
       z: demoZ,
       vx: 70,
-      innerRadius: 28,
+      innerRadius: BASE_RING_INNER_RADIUS,
       skinId: store.profile.equippedSkin,
       pitch: -0.24 + arcPhase * 0.40,
       roll: 0.10,
@@ -5401,7 +5753,7 @@ class CanvasUIRenderer {
       ctx.textAlign = 'center';
       ctx.fillStyle = '#F2B84B';
       ctx.font = 'bold 11.5px sans-serif';
-      ctx.fillText('中国古街景区实景 · 3D 近景拟真套圈', 225, titleY - 26);
+      ctx.fillText('人间烟火古街夜市 · 传统民俗套圈摊', 225, titleY - 26);
 
       ctx.shadowColor = 'rgba(217, 56, 41, 0.75)';
       ctx.shadowBlur = 18;
@@ -5416,7 +5768,7 @@ class CanvasUIRenderer {
 
       ctx.fillStyle = 'rgba(255, 244, 224, 0.90)';
       ctx.font = '12px sans-serif';
-      ctx.fillText('青石板红砖压毯 · 观灯穗辨风 · 真实无准星分级挑战', 225, titleY + 33);
+      ctx.fillText('青石板红砖压毯 · 观灯穗辨风 · 手腕巧劲套好礼', 225, titleY + 33);
       ctx.restore();
 
       // 底部胡桃木描金操作面板
@@ -5475,7 +5827,7 @@ class CanvasUIRenderer {
         y: 553,
         w: 382,
         h: 56,
-        label: `🎯 立即出摊闯关 · 第 ${curLvl} 关`,
+        label: `🎯 继续闯关 · 第 ${curLvl} 摊`,
         sublabel: `${lvlMeta.name}（${lvlMeta.mechanicTag} · ${curDiff.name}模式）`,
         primary: true,
         timeSec
@@ -5497,7 +5849,7 @@ class CanvasUIRenderer {
         { id: 'open_levels', label: '🗺️ 选关', sub: `${curLvl}/10 解锁`, color: '#3D9970' },
         { id: 'open_leaderboard', label: '🏆 排行', sub: '三榜争霸', color: '#F2B84B' },
         { id: 'open_shop', label: '🧺 铺子', sub: '藤圈/法宝', color: '#D93829' },
-        { id: 'open_codex', label: '📖 图鉴', sub: `${store.profile.unlockedAchievements.length}/8 成就`, color: '#E0A458' }
+        { id: 'open_codex', label: '📖 图鉴', sub: `${store.profile.unlockedAchievements.length}/8 荣誉`, color: '#E0A458' }
       ];
 
       navButtons.forEach((b, i) => {
@@ -5515,10 +5867,10 @@ class CanvasUIRenderer {
         });
       });
 
-      ctx.fillStyle = 'rgba(240, 224, 198, 0.72)';
+      ctx.fillStyle = 'rgba(240, 224, 198, 0.76)';
       ctx.font = '10.5px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('支持触屏快甩与拉弓瞄准 · 微信小游戏无缝迁移', 225, 760);
+      ctx.fillText('按住套圈向上轻甩或后拉松手即可投出 · 祝君满载而归', 225, 760);
     });
   }
 
@@ -5664,7 +6016,7 @@ class CanvasUIRenderer {
       if (vis.showLandingReticle) {
         const land = preview.landingScreen;
         const pf = getStageProjectionMetrics().projFactor;
-        const ringRadiusPx = (28 * (state.activeItemFlags.giant_ring ? 1.45 : 1) * diffCfg.ringRadiusMultiplier) * land.scale * pf;
+        const ringRadiusPx = (BASE_RING_INNER_RADIUS * (state.activeItemFlags.giant_ring ? 1.45 : 1) * diffCfg.ringRadiusMultiplier) * land.scale * pf;
         ctx.save();
         ctx.strokeStyle = rq.isPerfect ? '#FFD43B' : '#8CE99A';
         ctx.lineWidth = 2.2;
@@ -5772,27 +6124,27 @@ class CanvasUIRenderer {
       feverActive
     });
 
-    // 返回按钮
+    // 左上角庙会总览按钮
     ctx.fillStyle = 'rgba(42, 25, 18, 0.92)';
-    roundRectPath(ctx, 10, topY, 36, rowH, 9);
+    roundRectPath(ctx, 8, topY, 54, rowH, 9);
     ctx.fill();
     ctx.strokeStyle = 'rgba(242, 184, 75, 0.55)';
     ctx.lineWidth = 1.2;
     ctx.stroke();
     ctx.fillStyle = '#FFE49E';
-    ctx.font = 'bold 15px sans-serif';
+    ctx.font = 'bold 11px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('←', 28, topY + rowH * 0.5);
-    this.addRegion('exit_stage', 10, topY, 36, rowH, { label: '退出关卡' });
+    ctx.fillText('🏠庙会', 35, topY + rowH * 0.5);
+    this.addRegion('exit_stage', 8, topY, 54, rowH, { label: '庙会总览' });
 
-    const muteX = vw - 44;
-    const ringPillW = 108;
-    const ringPillX = muteX - ringPillW - 6;
-    const mainPillX = 52;
-    const mainPillW = Math.max(180, ringPillX - mainPillX - 6);
+    const muteX = vw - 40;
+    const ringPillW = 92;
+    const ringPillX = muteX - ringPillW - 5;
+    const mainPillX = 67;
+    const mainPillW = Math.max(150, ringPillX - mainPillX - 5);
 
-    // 关卡/波次与总分主面板（紧凑单行双栏，撑满自适应宽度）
+    // 关卡/波次与总分主面板
     ctx.fillStyle = 'rgba(42, 25, 18, 0.92)';
     roundRectPath(ctx, mainPillX, topY, mainPillW, rowH, 10);
     ctx.fill();
@@ -5803,12 +6155,12 @@ class CanvasUIRenderer {
     ctx.fillStyle = '#FFE49E';
     ctx.font = 'bold 10.5px sans-serif';
     const stageTitle = state.mode === 'endless'
-      ? `🏮 无尽 · 第${state.wave}波`
+      ? `🏮 无尽夜市 · 第${state.wave}波`
       : `第${state.levelDef.id}摊 · ${state.levelDef.name}`;
     ctx.fillText(stageTitle, mainPillX + 10, topY + 11);
 
     ctx.fillStyle = '#F2B84B';
-    ctx.font = '900 15px sans-serif';
+    ctx.font = '900 14.5px sans-serif';
     ctx.fillText(`${state.score} 分`, mainPillX + 10, topY + 25.5);
 
     if (state.mode === 'campaign') {
@@ -5816,7 +6168,7 @@ class CanvasUIRenderer {
       ctx.textAlign = 'right';
       ctx.fillStyle = 'rgba(255, 240, 215, 0.78)';
       ctx.font = '10px sans-serif';
-      ctx.fillText(`目标 ${nextStar}`, mainPillX + mainPillW - 10, topY + 25.5);
+      ctx.fillText(`目标 ${nextStar}`, mainPillX + mainPillW - 9, topY + 25.5);
     }
 
     // 剩余套圈与倒计时面板
@@ -5828,7 +6180,7 @@ class CanvasUIRenderer {
 
     ctx.textAlign = 'center';
     ctx.fillStyle = state.ringsLeft <= 2 ? '#FF8787' : '#FFE49E';
-    ctx.font = 'bold 13px sans-serif';
+    ctx.font = 'bold 12.5px sans-serif';
     ctx.fillText(
       `⭕ × ${state.ringsLeft}`,
       ringPillX + ringPillW * 0.5,
@@ -5838,97 +6190,133 @@ class CanvasUIRenderer {
     if (state.timeLeft !== null) {
       const urgent = state.timeLeft <= 10;
       ctx.fillStyle = urgent ? '#FF6B6B' : '#8CE99A';
-      ctx.font = 'bold 11px sans-serif';
+      ctx.font = 'bold 10.5px sans-serif';
       ctx.fillText(`⏱ ${Math.ceil(state.timeLeft)}s`, ringPillX + ringPillW * 0.5, topY + 25.5);
     }
 
     // 静音按钮
     ctx.fillStyle = 'rgba(42, 25, 18, 0.92)';
-    roundRectPath(ctx, muteX, topY, 34, rowH, 9);
+    roundRectPath(ctx, muteX, topY, 32, rowH, 9);
     ctx.fill();
     ctx.strokeStyle = 'rgba(242, 184, 75, 0.45)';
     ctx.stroke();
     ctx.font = '14px sans-serif';
-    ctx.fillText(audio.muted ? '🔇' : '🔊', muteX + 17, topY + 18);
-    this.addRegion('toggle_mute', muteX, topY, 34, rowH, { label: '静音' });
+    ctx.fillText(audio.muted ? '🔇' : '🔊', muteX + 16, topY + 18);
+    this.addRegion('toggle_mute', muteX, topY, 32, rowH, { label: '静音' });
 
-    // 第二排紧凑状态条（h=22）：鸿运热力槽 + 风向提示 + 难度切换胶囊 + 连中印章
+    // 第二排紧凑状态与快捷导航条（由于首页直进摊位，玩家可一键切换难度、选关、无尽、排行、铺子）
     const barY = topY + rowH + 4;
     const barH = 22;
-    const innerW = vw - 20;
-    const feverW = Math.round(innerW * 0.34);
-    const windW = Math.round(innerW * 0.28);
-    const rightStart = 10 + feverW + 6 + windW + 6;
-    const rightAvail = vw - 10 - rightStart;
-    const hasCombo = state.combo >= 2;
-    const comboW = hasCombo ? 48 : 0;
-    const diffW = hasCombo ? rightAvail - comboW - 5 : rightAvail;
+    const gap = 4;
+    const innerW = vw - 16;
 
+    const navW1 = Math.round(innerW * 0.105); // 选关
+    const navW2 = Math.round(innerW * 0.105); // 无尽/闯关
+    const navW3 = Math.round(innerW * 0.095); // 榜
+    const navW4 = Math.round(innerW * 0.095); // 铺
+    const navTotal = navW1 + navW2 + navW3 + navW4 + gap * 4;
+    const statusAvail = innerW - navTotal;
+
+    const feverW = Math.round((statusAvail - gap * 2) * 0.34);
+    const windW = Math.round((statusAvail - gap * 2) * 0.31);
+    const diffW = statusAvail - gap * 2 - feverW - windW;
+
+    let curX = 8;
+
+    // 1) 热力槽
     ctx.fillStyle = 'rgba(34, 20, 14, 0.90)';
-    roundRectPath(ctx, 10, barY, feverW, barH, 7);
+    roundRectPath(ctx, curX, barY, feverW, barH, 7);
     ctx.fill();
-
     const feverRatio = feverActive ? (state.feverTimer / 10) : (state.feverGauge / 100);
-    const fillW = Math.max(0, Math.min(feverW - 6, (feverW - 6) * feverRatio));
+    const fillW = Math.max(0, Math.min(feverW - 5, (feverW - 5) * feverRatio));
     if (fillW > 0) {
-      const fg = ctx.createLinearGradient(13, barY, 13 + feverW, barY);
+      const fg = ctx.createLinearGradient(curX + 2.5, barY, curX + feverW, barY);
       fg.addColorStop(0, '#D93829');
       fg.addColorStop(0.55, '#E8832A');
       fg.addColorStop(1, '#F2B84B');
       ctx.fillStyle = fg;
-      roundRectPath(ctx, 13, barY + 2.5, fillW, barH - 5, 5);
+      roundRectPath(ctx, curX + 2.5, barY + 2.5, fillW, barH - 5, 5);
       ctx.fill();
     }
     ctx.fillStyle = '#FFFDF7';
-    ctx.font = 'bold 10px sans-serif';
+    ctx.font = 'bold 9.5px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(
-      feverActive ? `🏮 鸿运2X (${state.feverTimer.toFixed(1)}s)` : `🏮 热力 ${Math.round(state.feverGauge)}%`,
-      10 + feverW * 0.5,
+      feverActive ? `🏮2X ${state.feverTimer.toFixed(0)}s` : `🏮热力${Math.round(state.feverGauge)}%`,
+      curX + feverW * 0.5,
       barY + barH * 0.5
     );
+    curX += feverW + gap;
 
-    const windX = 10 + feverW + 6;
+    // 2) 风向提示
     ctx.fillStyle = 'rgba(34, 20, 14, 0.90)';
-    roundRectPath(ctx, windX, barY, windW, barH, 7);
+    roundRectPath(ctx, curX, barY, windW, barH, 7);
     ctx.fill();
     const windLocked = Boolean(state.activeItemFlags.laser_sight || feverActive);
     const effWind = state.env.wind * diffCfg.windMultiplier;
     const windLabel = formatWindHudLabel(effWind, vis.windHudMode, windLocked);
     ctx.fillStyle = windLocked ? '#8CE99A' : (vis.windHudMode === 'natural' ? '#FFD43B' : '#FFE49E');
-    ctx.font = 'bold 10px sans-serif';
-    ctx.fillText(windLabel, windX + windW * 0.5, barY + barH * 0.5);
+    ctx.font = 'bold 9.5px sans-serif';
+    ctx.fillText(windLabel, curX + windW * 0.5, barY + barH * 0.5);
+    curX += windW + gap;
 
+    // 3) 难度一键切换胶囊
     ctx.fillStyle = diffCfg.badgeColor;
-    roundRectPath(ctx, rightStart, barY, diffW, barH, 7);
+    roundRectPath(ctx, curX, barY, diffW, barH, 7);
     ctx.fill();
     ctx.strokeStyle = 'rgba(255, 232, 163, 0.65)';
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.fillStyle = '#FFFDF7';
-    ctx.font = 'bold 10px sans-serif';
-    ctx.fillText(
-      hasCombo ? `${diffCfg.name}${diffCfg.scoreMultiplier}x↻` : `难度:${diffCfg.name} ${diffCfg.scoreMultiplier}x ↻`,
-      rightStart + diffW * 0.5,
-      barY + barH * 0.5
-    );
-    this.addRegion('cycle_difficulty', rightStart, barY, diffW, barH, { label: '切换难度' });
+    ctx.font = 'bold 9.5px sans-serif';
+    ctx.fillText(`${diffCfg.name}${diffCfg.scoreMultiplier}x↻`, curX + diffW * 0.5, barY + barH * 0.5);
+    this.addRegion('cycle_difficulty', curX, barY, diffW, barH, { label: '切换难度' });
+    curX += diffW + gap;
 
-    if (hasCombo) {
+    // 4) 顶栏快捷入口胶囊（选关 / 无尽 / 排行 / 铺子）
+    const quickNavs = [
+      { id: 'open_levels', w: navW1, label: '选关', stroke: 'rgba(61,153,112,0.75)' },
+      {
+        id: state.mode === 'endless' ? 'start_campaign' : 'start_endless',
+        w: navW2,
+        label: state.mode === 'endless' ? '闯关' : '无尽',
+        stroke: 'rgba(232,131,42,0.75)'
+      },
+      { id: 'open_leaderboard', w: navW3, label: '排行', stroke: 'rgba(242,184,75,0.75)' },
+      { id: 'open_shop', w: navW4, label: '铺子', stroke: 'rgba(217,56,41,0.75)' }
+    ];
+    quickNavs.forEach((qn) => {
+      ctx.fillStyle = 'rgba(42, 25, 18, 0.92)';
+      roundRectPath(ctx, curX, barY, qn.w, barH, 7);
+      ctx.fill();
+      ctx.strokeStyle = qn.stroke;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = '#FFE8C2';
+      ctx.font = 'bold 9.5px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(qn.label, curX + qn.w * 0.5, barY + barH * 0.5);
+      this.addRegion(qn.id, curX, barY, qn.w, barH, { label: qn.label });
+      curX += qn.w + gap;
+    });
+
+    // 连中喜报印章（悬浮于右上角第二排下方，不遮挡按钮）
+    if (state.combo >= 2) {
       const pulse = 1 + 0.05 * Math.sin(timeSec * 10);
-      const comboCx = vw - 10 - comboW * 0.5;
       ctx.save();
-      ctx.translate(comboCx, barY + barH * 0.5);
+      ctx.translate(vw - 36, barY + barH + 15);
       ctx.scale(pulse, pulse);
       ctx.fillStyle = '#B82028';
-      roundRectPath(ctx, -comboW * 0.5, -barH * 0.5, comboW, barH, 7);
+      roundRectPath(ctx, -26, -11, 52, 22, 7);
       ctx.fill();
       ctx.strokeStyle = '#FFD43B';
       ctx.lineWidth = 1.1;
       ctx.stroke();
       ctx.fillStyle = '#FFE8A3';
-      ctx.font = '900 10px sans-serif';
-      ctx.fillText(`🔥${state.combo}连`, 0, 0);
+      ctx.font = '900 10.5px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`🔥${state.combo}连中`, 0, 0);
       ctx.restore();
     }
   }
@@ -5938,9 +6326,11 @@ class CanvasUIRenderer {
     const vw = viewport.width;
     const y = 746;
     const cardH = 44;
-    const gap = 10;
-    const sidePad = 12;
-    const cardW = Math.floor((vw - sidePad * 2 - gap * 2) / 3);
+    const gap = 8;
+    const sidePad = 10;
+    const helpBtnW = 48;
+    const itemsAvailW = vw - sidePad * 2 - helpBtnW - gap * 3;
+    const cardW = Math.floor(itemsAvailW / 3);
 
     ITEM_LIST.forEach((item, idx) => {
       const x = sidePad + idx * (cardW + gap);
@@ -5957,29 +6347,53 @@ class CanvasUIRenderer {
 
       ctx.textAlign = 'left';
       ctx.fillStyle = item.color;
-      ctx.font = 'bold 12px sans-serif';
-      ctx.fillText(`${item.icon} ${item.shortName}`, x + 9, y + 15);
+      ctx.font = 'bold 11.5px sans-serif';
+      ctx.fillText(`${item.icon} ${item.shortName}`, x + 8, y + 15);
 
       ctx.textAlign = 'right';
       ctx.fillStyle = count > 0 ? '#FFF6E5' : '#F2B84B';
-      ctx.font = 'bold 10.5px sans-serif';
-      ctx.fillText(active ? '已启用' : (count > 0 ? `×${count}` : `🪙${item.cost}`), x + cardW - 9, y + 15);
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText(active ? '已启用' : (count > 0 ? `×${count}` : `🪙${item.cost}`), x + cardW - 8, y + 15);
 
       ctx.textAlign = 'left';
       ctx.fillStyle = 'rgba(255, 240, 215, 0.76)';
       ctx.font = '9.5px sans-serif';
       const shortHint = item.id === 'giant_ring'
-        ? '圈口+45% 易双收'
+        ? '圈口+45% 易套中'
         : item.id === 'magnet_ring'
-          ? '巧劲偏转吸重奖'
+          ? '巧劲牵引吸重奖'
           : '定风稳流 辅瞄准';
-      ctx.fillText(shortHint, x + 9, y + 32);
+      ctx.fillText(shortHint, x + 8, y + 32);
       ctx.restore();
 
       if (!state.settlement) {
         this.addRegion(`use_item_${item.id}`, x, y, cardW, cardH, { itemId: item.id });
       }
     });
+
+    // 右侧醒目的「? 法宝说明」提示按钮
+    const helpX = sidePad + 3 * (cardW + gap);
+    ctx.save();
+    ctx.fillStyle = 'rgba(54, 31, 20, 0.95)';
+    roundRectPath(ctx, helpX, y, helpBtnW, cardH, 10);
+    ctx.fill();
+    ctx.strokeStyle = '#F2B84B';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#FFD43B';
+    ctx.font = '900 13px sans-serif';
+    ctx.fillText('? 说明', helpX + helpBtnW * 0.5, y + 15.5);
+    ctx.fillStyle = 'rgba(255, 240, 215, 0.82)';
+    ctx.font = '9.5px sans-serif';
+    ctx.fillText('法宝详解', helpX + helpBtnW * 0.5, y + 32);
+    ctx.restore();
+
+    if (!state.settlement) {
+      this.addRegion('open_item_help', helpX, y, helpBtnW, cardH, { label: '法宝说明' });
+    }
   }
 
   renderSettlementModal(ctx, game, timeSec) {
@@ -6326,6 +6740,17 @@ class CanvasUIRenderer {
       ctx.textAlign = 'left';
       ctx.fillText('⚡ 地摊闯关法宝补货（点击购买 +1）', 22, curY + 14);
 
+      this.drawNeonButton(ctx, {
+        id: 'open_item_help',
+        x: 336,
+        y: curY - 2,
+        w: 94,
+        h: 24,
+        label: '? 法宝说明',
+        accent: '#F2B84B',
+        timeSec
+      });
+
       const itemY = curY + 28;
       ITEM_LIST.forEach((item, idx) => {
         const ix = 20 + idx * 139;
@@ -6474,6 +6899,160 @@ class CanvasUIRenderer {
       }
     });
   }
+
+  /**
+   * 绘制「📜 老街三大法宝详解」国风说明弹窗（支持局内与铺子随时查阅，拦截底层点击防止误投）
+   */
+  renderItemHelpModal(ctx, game, timeSec) {
+    const { store, viewport } = game;
+    const vw = viewport.width;
+
+    // 覆盖底层所有区域，防止点击弹窗或遮罩时误触投圈或底层按钮
+    this.clearRegions();
+    this.addRegion('close_item_help', 0, 0, vw, 800, { label: '关闭遮罩' });
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(10, 6, 4, 0.80)';
+    ctx.fillRect(0, 0, vw, 800);
+    ctx.restore();
+
+    this.withCenteredPanel(ctx, vw, () => {
+      const cardX = 22;
+      const cardY = 128;
+      const cardW = 406;
+      const cardH = 544;
+
+      // 拦截卡片内部空白点击，防止误关
+      this.addRegion('noop_modal_card', cardX, cardY, cardW, cardH, { label: '法宝说明卡片' });
+
+      ctx.save();
+      const bgGrad = ctx.createLinearGradient(cardX, cardY, cardX, cardY + cardH);
+      bgGrad.addColorStop(0, '#361E15');
+      bgGrad.addColorStop(1, '#22130D');
+      ctx.fillStyle = bgGrad;
+      roundRectPath(ctx, cardX, cardY, cardW, cardH, 18);
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#F2B84B';
+      ctx.stroke();
+
+      // 顶部标题与右上角关闭按钮
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#FFE8A3';
+      ctx.font = '900 21px sans-serif';
+      ctx.fillText('📜 老街三大法宝说明', 225, cardY + 32);
+
+      ctx.fillStyle = 'rgba(255, 240, 215, 0.72)';
+      ctx.font = '11px sans-serif';
+      ctx.fillText('巧借老街法宝相助，高台名酒祥龙轻松入袋', 225, cardY + 54);
+
+      ctx.fillStyle = 'rgba(72, 36, 24, 0.95)';
+      roundRectPath(ctx, cardX + cardW - 42, cardY + 12, 30, 30, 8);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(242, 184, 75, 0.55)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.fillStyle = '#FFE49E';
+      ctx.font = 'bold 15px sans-serif';
+      ctx.fillText('✕', cardX + cardW - 27, cardY + 27);
+      this.addRegion('close_item_help', cardX + cardW - 42, cardY + 12, 30, 30, { label: '关闭' });
+
+      const detailSpecs = [
+        {
+          item: ITEM_LIST[0],
+          lines: [
+            '本投换用超大宽口竹藤圈（圈口内径扩大 +45%），',
+            '套取大件名酒瑞兽容错率大增；两件奖品紧挨时还能一圈双收！'
+          ]
+        },
+        {
+          item: ITEM_LIST[1],
+          lines: [
+            '套圈飞出后半程自动向落点附近的高分重奖柔和牵引修正，',
+            '并自动避开扎手仙人掌，专治移动走马展架与高台大奖！'
+          ]
+        },
+        {
+          item: ITEM_LIST[2],
+          lines: [
+            '本投完全免疫古巷横风吹偏，并按难度提供瞄准参考：',
+            '简单显全轨迹与落点 · 一般显前段轨迹 · 困难显出手方向线。'
+          ]
+        }
+      ];
+
+      detailSpecs.forEach(({ item, lines }, idx) => {
+        const iy = cardY + 76 + idx * 116;
+        const count = store.profile.items[item.id] || 0;
+
+        ctx.fillStyle = 'rgba(20, 11, 8, 0.68)';
+        roundRectPath(ctx, cardX + 16, iy, cardW - 32, 104, 12);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(242, 184, 75, 0.30)';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+
+        // 左侧圆形徽章图标
+        ctx.fillStyle = 'rgba(64, 36, 22, 0.95)';
+        ctx.beginPath();
+        ctx.arc(cardX + 46, iy + 32, 19, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = item.color;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = item.color;
+        ctx.font = 'bold 18px sans-serif';
+        ctx.fillText(item.icon, cardX + 46, iy + 33);
+
+        // 名称与库存/单价标签
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#FFE8A3';
+        ctx.font = 'bold 14.5px sans-serif';
+        ctx.fillText(`${item.name}（${item.shortName}）`, cardX + 74, iy + 25);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#8CE99A';
+        ctx.font = 'bold 11.5px sans-serif';
+        ctx.fillText(`持有 ×${count}  |  🪙${item.cost}/个`, cardX + cardW - 28, iy + 25);
+
+        // 两行清晰机制说明
+        ctx.textAlign = 'left';
+        ctx.fillStyle = 'rgba(255, 244, 224, 0.88)';
+        ctx.font = '10.8px sans-serif';
+        ctx.fillText(lines[0], cardX + 72, iy + 54);
+        ctx.fillText(lines[1], cardX + 72, iy + 76);
+      });
+
+      // 底部使用窍门提示条
+      const tipY = cardY + 428;
+      ctx.fillStyle = 'rgba(61, 153, 112, 0.18)';
+      roundRectPath(ctx, cardX + 16, tipY, cardW - 32, 46, 10);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(140, 233, 154, 0.40)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#FFE8C2';
+      ctx.font = '10.5px sans-serif';
+      ctx.fillText('💡 窍门：投圈前点击下方对应法宝即可在本投启用（再点可取消）；', 225, tipY + 15);
+      ctx.fillText('库存为 0 时点击可直接用铜钱添置，套中红福袋也有机会免费获得！', 225, tipY + 32);
+      ctx.restore();
+
+      this.drawNeonButton(ctx, {
+        id: 'close_item_help',
+        x: cardX + 94,
+        y: cardY + 486,
+        w: 218,
+        h: 44,
+        label: '知道了 · 继续套圈',
+        primary: true,
+        timeSec
+      });
+    });
+  }
 }
 
 // ---- [game.js] ----
@@ -6489,7 +7068,8 @@ class NeonRingTossGame {
     this.uiState = {
       leaderboardTab: 'campaign',
       codexTab: 'prizes',
-      selectedPrizeId: 'cyber_dragon'
+      selectedPrizeId: 'cyber_dragon',
+      showItemHelp: false
     };
 
     this.timeSec = 0;
@@ -6695,6 +7275,18 @@ class NeonRingTossGame {
 
   handlePointerDown(pt) {
     this.audio.unlock();
+
+    // 法宝说明弹窗打开时优先响应弹窗区域，严禁穿透到底层误触发拉弓投圈
+    if (this.uiState.showItemHelp) {
+      const modalHit = this.ui.findRegionAt(pt.x, pt.y);
+      if (modalHit) {
+        this.handleRegionAction(modalHit);
+      } else {
+        this.uiState.showItemHelp = false;
+      }
+      return;
+    }
+
     const hit = this.ui.findRegionAt(pt.x, pt.y);
     if (hit) {
       this.handleRegionAction(hit);
@@ -6742,7 +7334,23 @@ class NeonRingTossGame {
 
   handleRegionAction(region) {
     const { id } = region;
+
+    if (id === 'noop_modal_card') {
+      return;
+    }
+
     this.audio.playUiClick();
+
+    if (id === 'open_item_help') {
+      this.state.aiming = false;
+      this.uiState.showItemHelp = true;
+      return;
+    }
+
+    if (id === 'close_item_help') {
+      this.uiState.showItemHelp = false;
+      return;
+    }
 
     if (id === 'toggle_mute') {
       const muted = this.audio.toggleMuted();
@@ -6752,6 +7360,7 @@ class NeonRingTossGame {
     }
 
     if (id === 'back_home' || id === 'exit_stage') {
+      this.uiState.showItemHelp = false;
       this.effects.clearGameplayEffects();
       this.scene = 'home';
       return;
@@ -6871,9 +7480,9 @@ class NeonRingTossGame {
         const bought = this.store.buyItem(itemId);
         if (bought.ok) {
           this.state.activeItemFlags[itemId] = true;
-          this.effects.pushToast('已即时购入并激活道具!', '', '#FFD166');
+          this.effects.pushToast('已用铜钱添置并启用该法宝!', '', '#FFD166');
         } else {
-          this.effects.pushToast('道具库存为 0 且霓虹币不足', '', '#FF5C77');
+          this.effects.pushToast('法宝已用完且铜钱不足', '', '#FF5C77');
         }
       }
       return;
@@ -7064,6 +7673,9 @@ class NeonRingTossGame {
       }
 
       if (unshieldedHits.length === 0 && brokeAnyShield) {
+        for (const hit of res.hits) {
+          if (hit.target.isGhost) hit.target.ghostLocked = false;
+        }
         this.state.combo += 1;
         this.state.bestSessionCombo = Math.max(this.state.bestSessionCombo, this.state.combo);
         const firstTgt = res.hits[0].target;
@@ -7075,18 +7687,23 @@ class NeonRingTossGame {
         return;
       }
 
-      // 锁定待捕获目标，开启真实穿套滑落物理动画
-      const primary = unshieldedHits[0].target;
-      for (const h of unshieldedHits) {
+      // 二次刚性圆环双套几何复核，确保常规单奖品绝不误判为双套
+      const verifiedHits = filterValidMultiCatchHits(ring, unshieldedHits);
+      const primary = verifiedHits[0].target;
+      for (const h of verifiedHits) {
         h.target.pendingCatch = true;
+        if (h.target.isGhost) {
+          h.target.ghostLocked = true;
+          h.target.ghostSolid = true;
+        }
         h.target.hitTiltVel = (ring.x >= h.target.x ? -1 : 1) * (res.outcome === 'swish' ? 2.0 : 4.8);
       }
 
       ring.caughtTarget = primary;
       ring.pendingOutcome = {
         outcome: res.outcome,
-        hits: unshieldedHits,
-        multiCatch: unshieldedHits.length >= 2
+        hits: verifiedHits,
+        multiCatch: verifiedHits.length >= 2
       };
 
       const baseY = getTargetBaseY(primary);
@@ -7152,11 +7769,7 @@ class NeonRingTossGame {
       this.state.combo = 0;
       this.audio.playRimBounce();
       this.adapter.vibrate('light');
-      this.effects.spawnSparks(proj.x, proj.y, '#FFD166', 12);
-      this.effects.spawnFloatingText(proj.x, proj.y - 14, b.hitSide ? '💥 撞瓶身弹开!' : '💥 磕瓶口弹开!', {
-        color: '#FF9F1C',
-        size: 16
-      });
+      this.effects.spawnSparks(proj.x, proj.y, '#FFD166', 10);
       return;
     }
 
@@ -7484,6 +8097,10 @@ class NeonRingTossGame {
       viewWidth: this.viewport.width
     });
 
+    if (this.uiState.showItemHelp) {
+      this.ui.renderItemHelpModal(ctx, this, this.timeSec);
+    }
+
     ctx.restore();
   }
 
@@ -7493,10 +8110,10 @@ class NeonRingTossGame {
 }
 
 
-  // 启动微信小游戏主循环
   if (typeof wx !== 'undefined' && typeof wx.createCanvas === 'function') {
     const adapter = createWxAdapter(wx);
     const game = new NeonRingTossGame(adapter);
+    game.startCampaignLevel(game.store.profile.unlockedLevel || 1);
     game.start();
     globalThis.__NEON_RING_TOSS_WX__ = game;
   }
