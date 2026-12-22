@@ -1850,7 +1850,7 @@ export class CanvasUIRenderer {
       ctx.fillStyle = 'rgba(255, 240, 215, 0.76)';
       ctx.font = '9.5px sans-serif';
       const shortHint = item.id === 'giant_ring'
-        ? '圈口+45% 易套中'
+        ? '圈口+45% 稳套重奖'
         : item.id === 'magnet_ring'
           ? '巧劲牵引吸重奖'
           : '定风稳流 辅瞄准';
@@ -2454,7 +2454,7 @@ export class CanvasUIRenderer {
           item: ITEM_LIST[0],
           lines: [
             '本投换用超大宽口竹藤圈（圈口内径扩大 +45%），',
-            '套取大件名酒瑞兽容错率大增；两件奖品紧挨时还能一圈双收！'
+            '容错率大幅提升，稳套高台大件名酒、祥龙与走马移动目标！'
           ]
         },
         {

@@ -190,7 +190,7 @@ export const ACTIVE_ITEMS = {
     cost: 60,
     color: '#F2B84B',
     icon: '◎',
-    desc: '本投换用超大宽口藤圈（圈口内径扩大 +45%），大幅提升套中率；两件奖品紧挨时还有机会一圈双收。'
+    desc: '本投换用超大宽口藤圈（圈口内径扩大 +45%），容错极高，稳套大件重奖与移动目标！'
   },
   magnet_ring: {
     id: 'magnet_ring',

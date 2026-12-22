@@ -659,23 +659,21 @@ export class NeonRingTossGame {
         return;
       }
 
-      // 二次刚性圆环双套几何复核，确保常规单奖品绝不误判为双套
-      const verifiedHits = filterValidMultiCatchHits(ring, unshieldedHits);
+      // 严格「一圈一物」兜底锁定：单枚套圈只捕获最正中的唯一 1 件奖品，绝不连带消除旁边的奖品！
+      const verifiedHits = filterValidMultiCatchHits(ring, unshieldedHits).slice(0, 1);
       const primary = verifiedHits[0].target;
-      for (const h of verifiedHits) {
-        h.target.pendingCatch = true;
-        if (h.target.isGhost) {
-          h.target.ghostLocked = true;
-          h.target.ghostSolid = true;
-        }
-        h.target.hitTiltVel = (ring.x >= h.target.x ? -1 : 1) * (res.outcome === 'swish' ? 2.0 : 4.8);
+      primary.pendingCatch = true;
+      if (primary.isGhost) {
+        primary.ghostLocked = true;
+        primary.ghostSolid = true;
       }
+      primary.hitTiltVel = (ring.x >= primary.x ? -1 : 1) * (res.outcome === 'swish' ? 2.0 : 4.8);
 
       ring.caughtTarget = primary;
       ring.pendingOutcome = {
-        outcome: res.outcome,
+        outcome: verifiedHits[0].quality || res.outcome,
         hits: verifiedHits,
-        multiCatch: verifiedHits.length >= 2
+        multiCatch: false
       };
 
       const baseY = getTargetBaseY(primary);
@@ -767,7 +765,8 @@ export class NeonRingTossGame {
     const res = ring.pendingOutcome;
     if (!res || !res.hits || res.hits.length === 0) return;
 
-    const primary = res.hits[0].target;
+    const hit = res.hits[0];
+    const tgt = hit.target;
     this.state.combo += 1;
     this.state.bestSessionCombo = Math.max(this.state.bestSessionCombo, this.state.combo);
 
@@ -776,21 +775,8 @@ export class NeonRingTossGame {
       this.effects.pushToast(`🔥 ${this.state.combo} 连击奖励!`, '额外获赠 +1 枚套圈!', '#00F5D4');
     }
 
-    if (res.multiCatch) {
-      this.state.score += 150;
-      const mp = projectWorldToScreen(primary.x, getTargetBaseY(primary) + 34, primary.z);
-      this.effects.spawnConfetti(mp.x, mp.y, 34);
-      this.effects.spawnShockwave(mp.x, mp.y, { color: '#FF2A85', maxRadius: 88, lineWidth: 5 });
-      this.effects.spawnFloatingText(mp.x, mp.y - 36, '🦅 一箭双雕! +150', {
-        color: '#FF2A85',
-        size: 22
-      });
-    }
-
-    for (const hit of res.hits) {
-      const tgt = hit.target;
-      tgt.pendingCatch = false;
-      if (tgt.captured) continue;
+    tgt.pendingCatch = false;
+    if (!tgt.captured) {
       tgt.captured = true;
 
       const baseY = getTargetBaseY(tgt);
@@ -805,7 +791,7 @@ export class NeonRingTossGame {
         isPerfect: ring.isPerfect,
         combo: this.state.combo,
         feverActive: this.state.feverTimer > 0,
-        multiCatch: res.multiCatch,
+        multiCatch: false,
         difficulty: diffCfg.id
       });
       this.state.score += pts;
@@ -870,8 +856,9 @@ export class NeonRingTossGame {
       const newlyUnlocked = this.store.recordCatch({
         prizeId: tgt.prizeId,
         isSwish,
+        isPerfect: ring.isPerfect,
         combo: this.state.combo,
-        multiCatch: res.multiCatch
+        multiCatch: false
       });
       this.announceAchievements(newlyUnlocked);
     }

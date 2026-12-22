@@ -49,6 +49,7 @@ export function createDefaultProfile() {
     prizeCounts: {},
     totalCatches: 0,
     totalSwishes: 0,
+    perfectSwishCount: 0,
     maxCombo: 0,
     multiCatchCount: 0,
     feverCount: 0,
@@ -162,9 +163,12 @@ export class GameProfileStore {
     return this.setNickname(next);
   }
 
-  recordCatch({ prizeId, isSwish = false, combo = 1, multiCatch = false }) {
+  recordCatch({ prizeId, isSwish = false, isPerfect = false, combo = 1, multiCatch = false }) {
     this.profile.totalCatches += 1;
     if (isSwish) this.profile.totalSwishes += 1;
+    if (isSwish && isPerfect) {
+      this.profile.perfectSwishCount = (this.profile.perfectSwishCount || 0) + 1;
+    }
     if (combo > this.profile.maxCombo) this.profile.maxCombo = combo;
     if (multiCatch) this.profile.multiCatchCount += 1;
     if (prizeId === 'cyber_dragon') this.profile.bossDefeated = true;

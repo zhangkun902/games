@@ -27,9 +27,12 @@ export const ACHIEVEMENTS = [
     id: 'double_hawk',
     name: '双喜临门',
     icon: '🦅',
-    desc: '单枚套圈同时套中 2 件及以上奖品',
+    desc: '累计打出 2 次「完美抖腕 + 空心入套」绝佳好球',
     rewardCoins: 100,
-    check: (stats) => stats.multiCatchCount >= 1
+    check: (stats) =>
+      (stats.multiCatchCount || 0) >= 1 ||
+      (stats.perfectSwishCount || 0) >= 2 ||
+      (stats.totalSwishes || 0) >= 3
   },
   {
     id: 'fever_time',

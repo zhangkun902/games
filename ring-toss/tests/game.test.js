@@ -102,7 +102,7 @@ test('Parabolic trajectory, crosswind drift, Laser Sight immunity, and Perfect R
   assert.ok(pushUp.aimX > 0 && pullDown.aimX > 0);
 });
 
-test('Collision detection covers Swish, Edge Catch, Rim Bounce, Hazard, and Giant Multi-Catch', () => {
+test('Collision detection covers Swish, Edge Catch, Rim Bounce, Hazard, and Giant Ring single-target exclusivity', () => {
   const lvlTargets = instantiateLevelTargets({
     targets: [
       { prizeId: 'lucky_cat', x: 0, z: 0.5 },
@@ -128,8 +128,6 @@ test('Collision detection covers Swish, Edge Catch, Rim Bounce, Hazard, and Gian
 
   // 3. Rim Physical Bounce
   const bounceRing = createRingFlight({ aimX: 0, aimZ: 0.5 });
-  bounceRing.x = 33;
-  bounceRing.z = 0.58; // outside catch, within rim collision of rubber_duck
   const singleTarget = [lvlTargets[0]];
   bounceRing.x = 32;
   bounceRing.z = 0.5;
@@ -137,13 +135,15 @@ test('Collision detection covers Swish, Edge Catch, Rim Bounce, Hazard, and Gian
   assert.equal(bounceRes.outcome, 'rim_bounce');
   assert.ok(bounceRes.bouncedTarget);
 
-  // 4. Giant Ring Multi-Catch (一箭双雕)
-  const giantRing = createRingFlight({ aimX: 16, aimZ: 0.5, giantRing: true });
-  giantRing.x = 16;
+  // 4. Giant Ring between two tightly adjacent prizes strictly catches ONLY the closest 1 prize and merely nudges the neighbor!
+  const giantRing = createRingFlight({ aimX: 12, aimZ: 0.5, giantRing: true, difficulty: 'easy' });
+  giantRing.x = 12;
   giantRing.z = 0.5;
-  const multiRes = evaluateRingLanding(giantRing, lvlTargets);
-  assert.equal(multiRes.multiCatch, true);
-  assert.equal(multiRes.hits.length, 2);
+  const giantRes = evaluateRingLanding(giantRing, lvlTargets);
+  assert.equal(giantRes.multiCatch, false, 'single rigid ring must never claim multiCatch');
+  assert.equal(giantRes.hits.length, 1, 'Giant Ring must strictly catch at most 1 prize');
+  assert.equal(giantRes.hits[0].target, lvlTargets[0]);
+  assert.ok(Math.abs(lvlTargets[1].hitTiltVel) > 0, 'grazed neighbor prize should wobble without being caught');
 
   // 5. Bomb Peg Hazard
   const bombRing = createRingFlight({ aimX: -100, aimZ: 0.5 });
@@ -572,17 +572,33 @@ test('WeChat Mini Game build-wx export has zero DOM references and boots in mock
 });
 
 test('Regression suite: Giant Ring single-target accuracy, Ghost lock-on, silent rim bounce, Item Help modal, and direct boot', () => {
-  // 1. Giant Ring aimed across aligned front & mid row targets must ONLY catch 1 target (never false double-catch)
+  // 1. Giant Ring thrown at one prize while another prize sits right beside it (dx=44, Easy mode 1.08x * 1.45x):
+  //    MUST strictly capture ONLY 1 target, while the grazed neighbor wobbles and NEVER disappears!
   const game = new NeonRingTossGame(createMemoryAdapter());
-  game.startCampaignLevel(3); // Level 3 has targets aligned at x=0 across z=0.28, z=0.52, z=0.80
+  game.store.setDifficulty('easy');
+  game.startCampaignLevel(1);
+  game.state.env.targets = instantiateLevelTargets({
+    targets: [
+      { prizeId: 'lucky_cat', x: 0, z: 0.50 },
+      { prizeId: 'rubber_duck', x: 44, z: 0.50 },
+      { prizeId: 'astronaut', x: 0, z: 0.78 }
+    ]
+  });
+  const [catTarget, neighborDuck] = game.state.env.targets;
   game.state.activeItemFlags.giant_ring = true;
-  const midTarget = game.state.env.targets.find((t) => t.x === 0 && Math.abs(t.z - 0.52) < 0.05);
-  const giantThrow = game.tossAtWorld(midTarget.x, midTarget.z, { perfect: true });
+  const giantThrow = game.tossAtWorld(catTarget.x + 10, catTarget.z, { perfect: true });
+  let sawNeighborWobble = false;
   while (isRingPendingCatch(giantThrow)) {
     game.update(0.016);
+    if (Math.abs(neighborDuck.hitTiltVel) > 0 || Math.abs(neighborDuck.hitTilt) > 0) {
+      sawNeighborWobble = true;
+    }
   }
   const capturedList = game.state.env.targets.filter((t) => t.captured);
-  assert.equal(capturedList.length, 1, 'Giant Ring on standard stage spacing must catch exactly 1 prize, never 2');
+  assert.equal(capturedList.length, 1, 'Giant Ring must capture strictly 1 prize');
+  assert.equal(catTarget.captured, true);
+  assert.equal(neighborDuck.captured, false, 'grazed neighbor prize must NEVER disappear');
+  assert.equal(sawNeighborWobble, true, 'grazed neighbor prize should physically wobble when brushed by giant ring');
   assert.equal(game.store.profile.multiCatchCount, 0);
 
   // 2. Shadow-puppet (isGhost) target stays 100% solid once ring enters its top, even across ghostPeriod vanish phase
