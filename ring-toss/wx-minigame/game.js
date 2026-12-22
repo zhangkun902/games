@@ -5820,6 +5820,7 @@ class CanvasUIRenderer {
 
       const curLvl = store.profile.unlockedLevel;
       const lvlMeta = CAMPAIGN_LEVELS[curLvl - 1] || CAMPAIGN_LEVELS[0];
+      const hasProgress = curLvl > 1 || Object.keys(store.profile.levelRecords || {}).length > 0;
 
       this.drawNeonButton(ctx, {
         id: 'start_campaign',
@@ -5827,7 +5828,7 @@ class CanvasUIRenderer {
         y: 553,
         w: 382,
         h: 56,
-        label: `🎯 继续闯关 · 第 ${curLvl} 摊`,
+        label: `🎯 ${hasProgress ? '继续闯关' : '开始闯关'} · 第 ${curLvl} 摊`,
         sublabel: `${lvlMeta.name}（${lvlMeta.mechanicTag} · ${curDiff.name}模式）`,
         primary: true,
         timeSec
@@ -6135,8 +6136,8 @@ class CanvasUIRenderer {
     ctx.font = 'bold 11px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('🏠庙会', 35, topY + rowH * 0.5);
-    this.addRegion('exit_stage', 8, topY, 54, rowH, { label: '庙会总览' });
+    ctx.fillText('🏠首页', 35, topY + rowH * 0.5);
+    this.addRegion('exit_stage', 8, topY, 54, rowH, { label: '返回首页' });
 
     const muteX = vw - 40;
     const ringPillW = 92;
@@ -8113,7 +8114,6 @@ class NeonRingTossGame {
   if (typeof wx !== 'undefined' && typeof wx.createCanvas === 'function') {
     const adapter = createWxAdapter(wx);
     const game = new NeonRingTossGame(adapter);
-    game.startCampaignLevel(game.store.profile.unlockedLevel || 1);
     game.start();
     globalThis.__NEON_RING_TOSS_WX__ = game;
   }

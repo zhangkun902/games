@@ -562,7 +562,7 @@ test('WeChat Mini Game build-wx export has zero DOM references and boots in mock
   assert.ok(rafCallback, 'Main loop should schedule animation frame');
 
   // Step a couple frames across scenes to verify zero runtime exceptions in wx mode
-  assert.equal(sandbox.__NEON_RING_TOSS_WX__.scene, 'playing', 'wx boot should directly enter playing scene');
+  assert.equal(sandbox.__NEON_RING_TOSS_WX__.scene, 'home', 'wx boot should show the Canvas home screen by default');
   rafCallback(16);
   sandbox.__NEON_RING_TOSS_WX__.startCampaignLevel(10);
   rafCallback(32);
@@ -645,13 +645,13 @@ test('Regression suite: Giant Ring single-target accuracy, Ghost lock-on, silent
   modalGame.handleRegionAction({ id: 'close_item_help' });
   assert.equal(modalGame.uiState.showItemHelp, false);
 
-  // 5. Direct boot enters playing stage immediately & root index.html redirects without landing button
+  // 5. Default boot presents the Canvas home screen directly & root index.html mounts the game canvas with zero intermediate landing card
   const booted = bootstrapNeonRingToss({ adapter: createMemoryAdapter() });
-  assert.equal(booted.scene, 'playing', 'opening the game should enter the stall directly');
+  assert.equal(booted.scene, 'home', 'opening the game should present the Canvas home screen as homepage');
   booted.stop();
 
   const rootHtml = fs.readFileSync(path.resolve(rootDir, '..', 'index.html'), 'utf8');
-  assert.ok(rootHtml.includes("window.location.replace('./ring-toss/'"), 'root index.html should immediately redirect');
-  assert.equal(rootHtml.includes('立即出摊'), false, 'root index.html must not contain intermediate start button');
+  assert.ok(rootHtml.includes('id="game-canvas"') && rootHtml.includes('./ring-toss/src/main.js'), 'root index.html should directly render the game canvas');
+  assert.equal(rootHtml.includes('立即出摊'), false, 'root index.html must not contain old HTML landing card');
 });
 

@@ -2,20 +2,61 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta http-equiv="refresh" content="0; url=./ring-toss/" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23D93829' stroke-width='8'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%23F2B84B' stroke-width='4'/%3E%3C/svg%3E" />
   <title>老街套圈王</title>
   <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
     html, body {
       width: 100%;
       height: 100%;
-      margin: 0;
-      background: #161d29;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 20% 18%, rgba(217, 56, 41, 0.20), transparent 44%),
+        radial-gradient(circle at 80% 78%, rgba(242, 184, 75, 0.18), transparent 44%),
+        linear-gradient(165deg, #161d29 0%, #2b1f18 55%, #141820 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    .arcade-shell {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 14px;
+      box-shadow:
+        0 20px 56px rgba(0, 0, 0, 0.76),
+        0 0 28px rgba(242, 184, 75, 0.16);
+      overflow: hidden;
+      border: 1px solid rgba(242, 184, 75, 0.36);
+    }
+    @media (max-width: 759px) {
+      .arcade-shell {
+        border-radius: 0;
+        border: none;
+        box-shadow: none;
+      }
+    }
+    #game-canvas {
+      display: block;
+      touch-action: none;
+      cursor: pointer;
     }
   </style>
-  <script>
-    window.location.replace('./ring-toss/' + (window.location.search || '') + (window.location.hash || ''));
-  </script>
 </head>
-<body></body>
+<body>
+  <div class="arcade-shell">
+    <canvas id="game-canvas"></canvas>
+  </div>
+  <script type="module" src="./ring-toss/src/main.js"></script>
+</body>
 </html>

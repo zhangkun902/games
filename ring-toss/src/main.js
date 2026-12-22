@@ -4,8 +4,8 @@ import { NeonRingTossGame } from './game.js';
 export function bootstrapNeonRingToss(options = {}) {
   const adapter = options.adapter || createPlatformAdapter(options);
   const game = new NeonRingTossGame(adapter);
-  // 打开页面直接进入当前已解锁摊位握圈开玩，无需额外点击中间启动按钮
-  if (options.autoStartStage !== false) {
+  // 默认呈现《老街套圈王》Canvas 首页主界面；仅在显式要求 autoStartStage === true 时直进关卡
+  if (options.autoStartStage === true) {
     game.startCampaignLevel(game.store.profile.unlockedLevel || 1);
   }
   game.start();

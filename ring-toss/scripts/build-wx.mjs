@@ -59,7 +59,6 @@ export function buildWeChatMiniGame() {
   if (typeof wx !== 'undefined' && typeof wx.createCanvas === 'function') {
     const adapter = createWxAdapter(wx);
     const game = new NeonRingTossGame(adapter);
-    game.startCampaignLevel(game.store.profile.unlockedLevel || 1);
     game.start();
     globalThis.__NEON_RING_TOSS_WX__ = game;
   }
